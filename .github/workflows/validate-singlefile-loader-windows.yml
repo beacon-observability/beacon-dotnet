@@ -1,0 +1,40 @@
+name: Validate single-file Loader patch on Windows
+
+on:
+  push:
+    branches: [fix/otel-1191-singlefile-loader]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout validation branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.427
+      - name: Validate exact delivered DLL with unchanged applications
+        run: python test/single-file-loader-validation/validate_windows.py
+      - name: Upload Windows validation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: singlefile-loader-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/singlefile-validation/results.json
+            ${{ runner.temp }}/singlefile-validation/build-*.txt
+            ${{ runner.temp }}/singlefile-validation/original-*/
+            ${{ runner.temp }}/singlefile-validation/patched-*/
+          if-no-files-found: warn
+          retention-days: 14

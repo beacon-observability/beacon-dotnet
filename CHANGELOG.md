@@ -19,6 +19,9 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Fixed
 
+- Retry conflicting bundled dependencies in the agent load context when a
+  single-file application rejects loading them in the default context.
+
 ## [v1.19.1](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/releases/tag/v1.19.1)
 
 ### Changed

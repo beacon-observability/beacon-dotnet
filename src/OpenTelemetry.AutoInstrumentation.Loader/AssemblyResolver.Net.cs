@@ -17,7 +17,7 @@ internal class AssemblyResolver(IOtelLogger logger)
 {
     internal static HashSet<string> TrustedPlatformAssemblyNames { get; } = new(GetTrustedPlatformAssemblyNames(), StringComparer.OrdinalIgnoreCase);
 
-    internal AssemblyLoadContext DependencyLoadContext { get; } = new ManagedProfilerAssemblyLoadContext(logger);
+    internal ManagedProfilerAssemblyLoadContext DependencyLoadContext { get; } = new(logger);
 
     internal void RegisterAssemblyResolving()
     {
@@ -146,7 +146,7 @@ internal class AssemblyResolver(IOtelLogger logger)
             ? DependencyLoadContext
             : AssemblyLoadContext.Default;
         logger.Debug($"Loading \"{assemblyPath}\" with {loadContext.Name}.LoadFromAssemblyPath");
-        return loadContext.LoadFromAssemblyPath(assemblyPath);
+        return DependencyLoadContext.LoadAgentAssembly(assemblyPath, loadContext);
     }
 
     private bool IsRedirectEnabled()

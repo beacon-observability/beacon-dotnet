@@ -11,6 +11,25 @@ namespace OpenTelemetry.AutoInstrumentation.Loader;
 
 internal class ManagedProfilerAssemblyLoadContext(IOtelLogger logger) : AssemblyLoadContext("OpenTelemetry.AutoInstrumentation.Loader.ManagedProfilerAssemblyLoadContext", false)
 {
+    internal Assembly LoadAgentAssembly(string assemblyPath, AssemblyLoadContext loadContext)
+    {
+        try
+        {
+            return loadContext.LoadFromAssemblyPath(assemblyPath);
+        }
+        catch (FileLoadException exception) when (
+            loadContext == Default &&
+            exception.HResult == unchecked((int)0x80131621) &&
+            string.IsNullOrEmpty(typeof(object).Assembly.Location))
+        {
+            // Bundled framework assemblies are not represented by file paths in TPA.
+            // Default may therefore reject an agent dependency even though TPA lookup
+            // reported no conflict. Retry in the agent context, as for a TPA conflict.
+            logger.Warning($"Default context rejected agent assembly in a single-file application; retrying with the agent context: \"{assemblyPath}\".");
+            return LoadFromAssemblyPath(assemblyPath);
+        }
+    }
+
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         logger.Debug($"Check loading assembly: ({assemblyName})");
@@ -80,7 +99,7 @@ internal class ManagedProfilerAssemblyLoadContext(IOtelLogger logger) : Assembly
 
         // 5. Load agent assembly into appropriate ALC
         logger.Debug($"Loading \"{assemblyPath}\" with {loadContext.Name}.LoadFromAssemblyPath");
-        return loadContext.LoadFromAssemblyPath(assemblyPath);
+        return LoadAgentAssembly(assemblyPath, loadContext);
     }
 
     private (string Path, Version? Version, AssemblyLoadContext Context)? PickHigherVersion(string? tpaPath, string agentPath)
