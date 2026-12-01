@@ -207,7 +207,13 @@ for case, mode, patched, service in [('original-single-console', 'single', False
     print(json.dumps(row), flush=True)
     assert row['application_unchanged'] and not collector_errors
     if patched:
-        assert application and application['success'] and application['runtime'] == '8.0.31', row
+        assert application and application['success'], row
+        if mode == 'fdd':
+            # Framework-dependent apps use the installed .NET 8 servicing patch.
+            assert application['runtime'].startswith('8.0.'), row
+        else:
+            # The customer-relevant bundled runtime must be exactly 8.0.31.
+            assert application['runtime'] == '8.0.31', row
         assert row['tracer_initialized'] and not row['startup_failure'] and row['matching_http_span'] and parent_matches, row
         assert any(record['path'] == '/otel/v1/traces' for record in records), row
         if service:
@@ -221,6 +227,6 @@ changed = [str(p.relative_to(HOME)) for p in HOME.rglob('*') if p.is_file() and 
 assert changed == ['net\\OpenTelemetry.AutoInstrumentation.Loader.dll'], changed
 single = [r for r in results if 'single' in r['case']]
 assert len({r['application_sha256'] for r in single}) == 1
-summary = dict(platform=platform.platform(), runtime='8.0.31', patch_sha256=EXPECTED, changed_probe_files=changed, single_file_exe_unchanged=True, results=results, passed=True)
+summary = dict(platform=platform.platform(), self_contained_runtime='8.0.31', patch_sha256=EXPECTED, changed_probe_files=changed, single_file_exe_unchanged=True, results=results, passed=True)
 (OUT / 'results.json').write_text(json.dumps(summary, indent=2))
 print('PASS: real Windows, same single-file EXE, only the delivered Loader DLL replaced; console and Windows Service OTLP traces verified.')
