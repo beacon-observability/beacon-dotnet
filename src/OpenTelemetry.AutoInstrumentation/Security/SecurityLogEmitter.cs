@@ -10,6 +10,7 @@ namespace OpenTelemetry.AutoInstrumentation.Security;
 // Keep reflection here until the upstream public Logs API is available.
 internal sealed class SecurityLogEmitter
 {
+    private static readonly string LanguageVersion = Environment.Version.ToString();
     private readonly object _logger;
     private readonly Type _dataType;
     private readonly Type _attributesType;
@@ -57,6 +58,7 @@ internal sealed class SecurityLogEmitter
         add.Invoke(attributes, ["event.name", eventName]);
         add.Invoke(attributes, ["source", source]);
         add.Invoke(attributes, ["event_id", bound.EventId]);
+        add.Invoke(attributes, ["language_version", LanguageVersion]);
         _emit.Invoke(_logger, [data, attributes]);
     }
 }
