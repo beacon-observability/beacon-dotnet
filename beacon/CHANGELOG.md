@@ -10,6 +10,10 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+## 2.1.0 - 2026-12-01
+
+- Report the managed runtime version in the `language_version` attribute of Security findings and SBOM inventory logs.
+
 ## 2.0.1 - 2026-11-27
 
 - Share pinned upstream version inputs between the isolated native build driver
