@@ -450,7 +450,7 @@ as YAML and its shell step passes syntax checking; macOS execution remains open.
 ## Current Security log binding
 
 Current source pins Security specification
-`d9d76e5a41d974d294bb596e06918bb954319bf6` and output profile
+`e6cc821991b8e7ae5ac73937fe36dee3a197f868` and output profile
 `beacon-security-log-body-v1`. Each OTel LogRecord Body is compact single-line v2
 JSON. Only `observed_at` and `occurrence_id` move out of Body: event time uses the
 native timestamp, and occurrence identity uses log attribute `event_id`.
@@ -459,6 +459,9 @@ paths; there is no SIEM envelope or `message` wrapper. Inventory IDs are compute
 from the original logical event before compaction. Retransmissions retain time
 and identity. Body byte budgets and multipart planning use the final UTF-8 JSON.
 This source change does not establish acceptance for previously published releases.
+
+Finding and inventory logs include `language_version` from
+`Environment.Version.ToString()`, the managed runtime version of the process.
 
 Local diagnostics retain complete logical v2 events. `span_id` means the active
 invocation span. Findings with `no_evidence` are filtered before encoding and local

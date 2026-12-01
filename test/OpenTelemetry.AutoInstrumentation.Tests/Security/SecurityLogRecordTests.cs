@@ -45,7 +45,10 @@ public class SecurityLogRecordTests
         const string input = "{\"schema_version\":2,\"event_name\":\"beacon.security.finding\",\"source\":\"beacon_security\",\"observed_at\":\"2026-10-02T00:00:00.1234567Z\",\"occurrence_id\":\"one\",\"attack_evidence\":{\"status\":\"unknown\"}}";
         emitter.EmitFinding(input);
         emitter.EmitFinding(input);
-        Assert.Equal(2, processor.Records.Count);
+        const string inventory = "{\"schema_version\":2,\"event_name\":\"beacon.security.sbom.inventory\",\"source\":\"beacon_security_sbom\",\"observed_at\":\"2026-10-02T00:00:00Z\",\"instance_id\":\"one\",\"dependencies\":[]}";
+        emitter.EmitInventory(inventory);
+        Assert.Equal(3, processor.Records.Count);
+        Assert.All(processor.Records, record => Assert.Equal(Environment.Version.ToString(), record.LanguageVersion));
         Assert.Equal(processor.Records[0], processor.Records[1]);
         var actual = processor.Records[0];
         Assert.Equal("one", actual.Id);
@@ -72,11 +75,14 @@ public class SecurityLogRecordTests
 
     private sealed class CaptureProcessor : BaseProcessor<LogRecord>
     {
-        public List<(string Body, DateTime Timestamp, string Id)> Records { get; } = [];
+        public List<(string Body, DateTime Timestamp, string Id, string LanguageVersion)> Records { get; } = [];
 
         public override void OnEnd(LogRecord data)
         {
-            Records.Add((data.Body!, data.Timestamp, (string)data.Attributes!.Single(attribute => attribute.Key == "event_id").Value!));
+            var attributes = data.Attributes!;
+            Records.Add((data.Body!, data.Timestamp,
+                (string)attributes.Single(attribute => attribute.Key == "event_id").Value!,
+                (string)attributes.Single(attribute => attribute.Key == "language_version").Value!));
         }
     }
 }
