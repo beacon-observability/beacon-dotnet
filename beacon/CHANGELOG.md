@@ -10,21 +10,16 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
-## 2.1.0 - 2026-12-01
+## 1.1.4 - 2026-12-03
 
-- Report the managed runtime version in the `language_version` attribute of Security findings and SBOM inventory logs.
+- Move `observed_at` and `occurrence_id` out of the compact Security JSON Body
+  into native OpenTelemetry event time and the `event_id` log attribute.
+- Report the managed runtime version as `language_version` in Security findings
+  and SBOM inventory logs.
+- Use the same upstream version inputs in the native build driver and managed
+  projects to keep their assembly identities compatible.
 
-## 2.0.1 - 2026-11-27
-
-- Share pinned upstream version inputs between the isolated native build driver
-  and managed projects, fixing the assembly mismatch exposed by the v2.0.0 tag.
-- Carry the compact Security log binding into the corrected release; v2.0.0
-  retains its immutable tag but has no published Release assets.
-
-## 2.0.0 - 2026-11-27
-
-- Preserve compact Security v2 JSON Body; move event time to native log metadata
-  and occurrence identity to `event_id`, retaining fingerprint v1 and source.
+## 1.1.3 - 2026-11-21
 
 - Adopted the verified OpenTelemetry source snapshot `26ca48017129cba3bf97`; Prepare Beacon 1.1.3 using the existing release workflow.
 
