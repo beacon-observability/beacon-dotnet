@@ -28,7 +28,7 @@ siem="${contract_directory}/beacon-security-siem-v1.schema.json"
 jq -se '
   length == 1 and (.[0] |
   type == "object" and
-  .repository == "https://github.com/beacon-observability/beacon-security-spec" and
+  .repository == "https://github.com/beacon-observability/beacon-spec" and
   (.commit | type == "string" and test("^[0-9a-f]{40}$")) and
   .output_profile == "beacon-security-log-body-v1" and
   .target_schema_version == 2 and .fingerprint_version == 1 and

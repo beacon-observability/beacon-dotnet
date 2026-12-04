@@ -3,7 +3,7 @@
 This repository maintains the complete source tree of
 [OpenTelemetry .NET Automatic Instrumentation](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation)
 and produces Beacon .NET artifacts from it. The product entry point is
-[beacon-observability/beacon](https://github.com/beacon-observability/beacon).
+[Beacon Docs](https://beacon-observability.github.io/docs/).
 
 ## Current Status
 
