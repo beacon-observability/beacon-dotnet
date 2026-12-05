@@ -17,7 +17,7 @@ internal sealed class SecurityRuntime : IDisposable
     private readonly Task _worker;
     private bool _disposed;
 
-    internal SecurityRuntime(Action<string> emit, int refreshSeconds, Func<RuntimeInventory.Dependency[]> collect, Action<string[]>? snapshot = null)
+    internal SecurityRuntime(Action<string> emit, int refreshSeconds, Func<RuntimeInventory.Dependency[]> collect, Action<string[]>? snapshot = null, int resendSeconds = 1800)
     {
         var token = _cancellation.Token;
         _worker = Task.Run(async () =>
@@ -30,6 +30,9 @@ internal sealed class SecurityRuntime : IDisposable
                 var stopwatch = Stopwatch.StartNew();
                 var instanceId = SecurityIdentity.InstanceId;
                 var previousObservedAt = DateTime.MinValue;
+                RuntimeInventory.Dependency[]? lastAccepted = null;
+                var lastPublishedAt = TimeSpan.Zero;
+                var retryPublication = false;
                 while (!token.IsCancellationRequested)
                 {
                     try
@@ -41,27 +44,45 @@ internal sealed class SecurityRuntime : IDisposable
                         }
 
                         previousObservedAt = observedAt;
-                        var uptime = baselineUptime + stopwatch.ElapsedMilliseconds;
-                        var records = RuntimeInventory.Encode(collect(), instanceId, observedAt, startedAt, uptime, 65536);
-                        lock (_gate)
+                        var collectionTime = stopwatch.Elapsed;
+                        var uptime = baselineUptime + (long)collectionTime.TotalMilliseconds;
+                        var dependencies = collect();
+                        var publish = retryPublication || lastAccepted is null
+                            || collectionTime - lastPublishedAt >= TimeSpan.FromSeconds(resendSeconds)
+                            || !dependencies.Select(entry => (entry.Name, entry.Version))
+                                .SequenceEqual(lastAccepted.Select(entry => (entry.Name, entry.Version)));
+
+                        if (publish || snapshot is not null)
                         {
-                            if (_disposed)
+                            var records = RuntimeInventory.Encode(dependencies, instanceId, observedAt, startedAt, uptime, 65536);
+                            lock (_gate)
                             {
-                                return;
-                            }
+                                if (_disposed)
+                                {
+                                    return;
+                                }
 
-                            try
-                            {
-                                snapshot?.Invoke(records);
-                            }
-                            catch (Exception exception)
-                            {
-                                Logger.Error(exception, "Beacon Security local inventory enqueue failed.");
-                            }
+                                try
+                                {
+                                    snapshot?.Invoke(records);
+                                }
+                                catch (Exception exception)
+                                {
+                                    Logger.Error(exception, "Beacon Security local inventory enqueue failed.");
+                                }
 
-                            foreach (var record in records)
-                            {
-                                emit(record);
+                                if (publish)
+                                {
+                                    retryPublication = true;
+                                    foreach (var record in records)
+                                    {
+                                        emit(record);
+                                    }
+
+                                    lastAccepted = dependencies;
+                                    lastPublishedAt = collectionTime;
+                                    retryPublication = false;
+                                }
                             }
                         }
                     }
@@ -104,7 +125,7 @@ internal sealed class SecurityRuntime : IDisposable
 
     public static int ReadRefreshSeconds(Func<string, string?> getValue)
     {
-        return int.TryParse(getValue("BEACON_SECURITY_SBOM_REFRESH_SECONDS"), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0 ? value : 300;
+        return ReadPositiveSeconds(getValue("BEACON_SECURITY_SBOM_REFRESH_SECONDS"), 300);
     }
 
     public static SecurityRuntime? TryStart(SecurityLocalOutput? localOutput = null)
@@ -139,7 +160,8 @@ internal sealed class SecurityRuntime : IDisposable
                 record => emitter?.EmitInventory(record),
                 ReadRefreshSeconds(Environment.GetEnvironmentVariable),
                 () => RuntimeInventory.Collect(AppDomain.CurrentDomain.GetAssemblies(), 4096),
-                records => localOutput?.PublishInventory(records));
+                localOutput is null ? null : records => localOutput.PublishInventory(records),
+                ReadResendSeconds(Environment.GetEnvironmentVariable));
         }
         catch (Exception exception)
         {
@@ -161,5 +183,15 @@ internal sealed class SecurityRuntime : IDisposable
             _cancellation.Cancel();
             _worker.GetAwaiter().OnCompleted(_cancellation.Dispose);
         }
+    }
+
+    internal static int ReadResendSeconds(Func<string, string?> getValue)
+    {
+        return ReadPositiveSeconds(getValue("BEACON_SECURITY_SBOM_RESEND_INTERVAL_SECONDS"), 1800);
+    }
+
+    private static int ReadPositiveSeconds(string? configured, int defaultValue)
+    {
+        return int.TryParse(configured, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0 ? value : defaultValue;
     }
 }

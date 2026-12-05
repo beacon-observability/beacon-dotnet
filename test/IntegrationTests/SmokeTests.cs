@@ -44,6 +44,7 @@ public class SmokeTests : TestHelper
         SetEnvironmentVariable("BEACON_SECURITY_ENABLED", enabled ? "true" : "false");
         SetEnvironmentVariable("BEACON_SECURITY_SBOM_ENABLED", sbomEnabled);
         SetEnvironmentVariable("BEACON_SECURITY_SBOM_REFRESH_SECONDS", "1");
+        SetEnvironmentVariable("BEACON_SECURITY_SBOM_RESEND_INTERVAL_SECONDS", "1");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_TRACES_ENABLED", "false");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_METRICS_ENABLED", "false");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_LOGS_ENABLED", logsEnabled ? "true" : "false");
