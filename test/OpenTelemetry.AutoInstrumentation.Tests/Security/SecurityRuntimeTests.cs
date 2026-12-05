@@ -22,6 +22,39 @@ public class SecurityRuntimeTests
         Assert.Equal(expected, SecurityRuntime.ReadRefreshSeconds(_ => configured));
     }
 
+    [Theory]
+    [InlineData(null, 1800)]
+    [InlineData("0", 1800)]
+    [InlineData("1.5", 1800)]
+    [InlineData("23", 23)]
+    public void ResendUsesPositiveIntegers(string? configured, int expected)
+    {
+        Assert.Equal(expected, SecurityRuntime.ReadResendSeconds(_ => configured));
+    }
+
+    [Fact]
+    public async Task StableCollectionSkipsPublicationAndValidEmptyCollectionPublishes()
+    {
+        var restored = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = 0;
+        var sends = 0;
+        using var runtime = new SecurityRuntime(
+            record =>
+            {
+                if (Interlocked.Increment(ref sends) == 2)
+                {
+                    restored.TrySetResult(record);
+                }
+            },
+            1,
+            () => Interlocked.Increment(ref attempts) < 3 ? [new("local-library", "1")] : []);
+
+        await AssertCompletesWithinTimeout(restored.Task).ConfigureAwait(true);
+        var document = JObject.Parse(await restored.Task.ConfigureAwait(true));
+        Assert.Empty((JArray)document["dependencies"]!);
+        Assert.Equal(3, Volatile.Read(ref attempts));
+    }
+
     [Fact]
     public void SecurityDefaultsOffAndSbomDefaultsOn()
     {

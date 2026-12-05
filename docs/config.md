@@ -12,6 +12,15 @@ in [the Security development guide](../beacon/security/README.md). The opt-in
 experimental query-to-file and query-to-SQL/HTTP/process flow observations. See the
 guide for the limited modeled coverage.
 
+`BEACON_SECURITY_SBOM_REFRESH_SECONDS` defaults to `300` and controls the delay
+between collections. `BEACON_SECURITY_SBOM_RESEND_INTERVAL_SECONDS` defaults to
+`1800` and controls the minimum elapsed time before an unchanged inventory is
+published again after a successful collection. Both settings accept positive
+integer seconds and fall back to their defaults for invalid values. Set the
+resend interval equal to the collection delay to publish after every successful
+collection. Consumers assessing freshness should allow for the configured resend
+interval and normal collection delay.
+
 Local Security diagnostics additionally require
 `BEACON_SECURITY_LOCAL_OUTPUT_ENABLED=true` (default `false`).
 `BEACON_SECURITY_OUTPUT` selects the snapshot root and
