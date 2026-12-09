@@ -146,6 +146,31 @@ jobs:
           path: test-artifacts/release-validation/
           if-no-files-found: error
 
+  linux-centos7-x64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+      - name: Install native build and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 rpm cpio zip
+          mkdir -p "$RUNNER_TEMP/beacon-clang"
+          ln -s /usr/bin/clang-18 "$RUNNER_TEMP/beacon-clang/clang"
+          ln -s /usr/bin/clang++-18 "$RUNNER_TEMP/beacon-clang/clang++"
+          echo "$RUNNER_TEMP/beacon-clang" >> "$GITHUB_PATH"
+      - name: Build and check final CentOS 7 RPM and ZIP
+        run: bash packaging/linux/build-centos7.sh bin/beacon-centos7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: beacon-dotnet-centos7-x64
+          path: bin/beacon-centos7/
+          if-no-files-found: error
+
   macos-security:
     runs-on: macos-15
     timeout-minutes: 45

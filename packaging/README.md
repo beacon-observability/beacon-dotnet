@@ -24,6 +24,9 @@ Run the packaging tests with:
 bash packaging/linux/build-packages.test.sh
 ```
 
+For the CentOS 7 x86_64 build and its runtime acceptance test, see
+[CentOS 7 compatibility packaging](linux/centos7.md).
+
 ## Windows
 
 Build the MSI on Windows after generating the PowerShell installation module:
