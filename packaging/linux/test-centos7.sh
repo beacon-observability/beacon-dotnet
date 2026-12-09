@@ -64,10 +64,12 @@ cat > "$work/app/Probe.csproj" <<'EOF'
 </Project>
 EOF
 cat > "$work/app/Program.cs" <<'EOF'
+using System.IO;
 using Microsoft.AspNetCore.Builder;
 
 var app = WebApplication.CreateBuilder(args).Build();
 app.MapGet("/beacon-abi-probe", () => "beacon-probe-ok");
+app.Lifetime.ApplicationStarted.Register(() => File.WriteAllText("/tmp/probe-ready", "ready\n"));
 app.Run();
 EOF
 dotnet --version
@@ -101,13 +103,7 @@ docker run --detach --name "$collector" --network "$network" --network-alias col
   --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$work/collector.yaml,dst=/etc/otelcol-contrib/config.yaml,readonly" \
   --mount "type=bind,src=$evidence,dst=/evidence" "$collector_image" >/dev/null
-for ((attempt=0; attempt<40; attempt++)); do
-  if docker logs "$collector" 2>&1 | grep 'Everything is ready' >/dev/null; then
-    break
-  fi
-  sleep 0.25
-done
-docker logs "$collector" 2>&1 | grep 'Everything is ready' >/dev/null
+grep -Fm1 'Everything is ready' < <(timeout 30 docker logs --follow "$collector" 2>&1)
 
 run_case() {
   local scenario="$1" rpm="$2"
@@ -153,7 +149,7 @@ export OTEL_DOTNET_AUTO_HOME="$home"
 export OTEL_DOTNET_AUTO_FAIL_FAST_ENABLED=true OTEL_DOTNET_AUTO_LOGGER=console OTEL_LOG_LEVEL=debug
 export OTEL_SERVICE_NAME="$scenario" OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none
 export OTEL_DOTNET_AUTO_TRACES_INSTRUMENTATION_ENABLED=false OTEL_DOTNET_AUTO_TRACES_ASPNETCORE_INSTRUMENTATION_ENABLED=true
-export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318 OTEL_BSP_SCHEDULE_DELAY=1000
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318
 export ASPNETCORE_URLS=http://127.0.0.1:5000
 
 if [[ "$scenario" == baseline-rpm ]]; then
@@ -170,20 +166,20 @@ fi
 if grep 'not found' /tmp/profiler.ldd; then
   exit 1
 fi
+mkfifo /tmp/probe-ready
 "${launcher[@]}" /dotnet/dotnet /test/probe/Probe.dll >/tmp/probe.log 2>&1 &
 probe=$!
 trap 'kill "$probe" 2>/dev/null || true; wait "$probe" || true; cat /tmp/probe.log' EXIT
-for ((attempt=0; attempt<80; attempt++)); do
-  if response="$(curl -fsS --max-time 1 http://127.0.0.1:5000/beacon-abi-probe 2>/dev/null)"; then
-    break
-  fi
-  kill -0 "$probe"
-  sleep 0.25
-done
-test "${response:-}" = beacon-probe-ok
+timeout 30 grep -Fxm1 ready /tmp/probe-ready
+response="$(curl -fsS --max-time 5 http://127.0.0.1:5000/beacon-abi-probe)"
+test "$response" = beacon-probe-ok
 printf 'HTTP response: %s\n' "$response"
 grep -Fm1 "$profiler" "/proc/$probe/maps"
 grep -Fm1 'Profiler attached.' /tmp/probe.log
+# Graceful shutdown flushes the application's OTLP exporter.
+kill -TERM "$probe"
+wait "$probe"
+trap 'cat /tmp/probe.log' EXIT
 EOF
 }
 
@@ -191,22 +187,21 @@ run_case baseline-rpm "$baseline"
 run_case candidate-rpm "$candidate"
 run_case candidate-zip "$candidate"
 
+# The Collector closes and flushes the file exporter during shutdown.
+docker stop --time 15 "$collector" >/dev/null
+test "$(docker inspect -f '{{.State.ExitCode}}' "$collector")" = 0
 for scenario in candidate-rpm candidate-zip; do
-  for ((attempt=0; attempt<40; attempt++)); do
-    if jq -es --arg service "$scenario" '
-      any(.[] | .resourceSpans[]?;
-        any(.resource.attributes[]?; .key == "service.name" and .value.stringValue == $service)
-        and any(.scopeSpans[]?;
-          (.scope.name | contains("AspNetCore"))
-          and any(.spans[]?;
-            .name == "GET /beacon-abi-probe" and (.kind == 2 or .kind == "SPAN_KIND_SERVER")
-            and (.traceId | length) > 0 and (.spanId | length) > 0)))
-    ' "$evidence/traces.jsonl" >/dev/null 2>&1; then
-      printf '%s: received ASP.NET Core server span from /beacon-abi-probe\n' "$scenario" | tee -a "$evidence/results.txt"
-      continue 2
-    fi
-    sleep 0.25
-  done
-  echo "Missing expected OTLP trace for $scenario. See $evidence" >&2
-  exit 1
+  if ! jq -es --arg service "$scenario" '
+    any(.[] | .resourceSpans[]?;
+      any(.resource.attributes[]?; .key == "service.name" and .value.stringValue == $service)
+      and any(.scopeSpans[]?;
+        (.scope.name | contains("AspNetCore"))
+        and any(.spans[]?;
+          .name == "GET /beacon-abi-probe" and (.kind == 2 or .kind == "SPAN_KIND_SERVER")
+          and (.traceId | length) > 0 and (.spanId | length) > 0)))
+  ' "$evidence/traces.jsonl" >/dev/null; then
+    echo "Missing expected OTLP trace for $scenario. See $evidence" >&2
+    exit 1
+  fi
+  printf '%s: received ASP.NET Core server span from /beacon-abi-probe\n' "$scenario" | tee -a "$evidence/results.txt"
 done
