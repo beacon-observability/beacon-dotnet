@@ -28,6 +28,11 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Changed
 
+- Publish Beacon Security assembly inventories on the first valid collection,
+  when dependencies change, and when an unchanged inventory is due for resend.
+  Collection defaults to 300 seconds and the resend interval defaults to 1,800
+  seconds. See [Beacon Security configuration](docs/config.md#beacon-security-in-development).
+
 #### Dependency updates
 
 ### Deprecated

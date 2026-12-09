@@ -51,6 +51,7 @@ not evidence of .NET source-to-sink detection or backend delivery.
 | `BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED` | `false` | Include `no_evidence` findings in online and local output. |
 | `BEACON_SECURITY_SBOM_ENABLED` | `true` | Collect loaded assemblies while Security is enabled. |
 | `BEACON_SECURITY_SBOM_REFRESH_SECONDS` | `300` | Positive integer delay after each completed collection; invalid values use 300. |
+| `BEACON_SECURITY_SBOM_RESEND_INTERVAL_SECONDS` | `1800` | Minimum elapsed time before resending an unchanged inventory. Invalid values use 1800. |
 | `BEACON_SECURITY_LOCAL_OUTPUT_ENABLED` | `false` | Enable process-local diagnostic snapshots and the optional evidence file. |
 | `BEACON_SECURITY_OUTPUT` | System temporary directory / `beacon-security` | Snapshot root; each process uses its instance UUID as a subdirectory. |
 | `BEACON_SECURITY_EVIDENCE_FILE` | unset | Optional JSONL finding evidence file; ignored unless local output is enabled. |
@@ -66,7 +67,12 @@ Security does not enable log4net or NLog instrumentation.
 
 The initial collection runs on a worker. Collections observe at most 4096 unique
 loaded, non-dynamic assembly name/version pairs; capacity or scan failures publish
-no replacement. Versions are CLR assembly versions, not NuGet package versions.
+no replacement. The worker emits the first valid inventory, dependency changes
+(including an empty list), and the next successful collection when a resend is due
+or a preceding synchronous SDK emission failed. Set the resend interval equal to
+the refresh delay to publish each successful collection. Consumers assessing
+freshness should allow for the resend interval and normal collection delay.
+Versions are CLR assembly versions, not NuGet package versions.
 Records are bounded to 65536 UTF-8 bytes, including multipart metadata. If an entry
 cannot be encoded or fit, the entire round fails. SDK transport remains best effort.
 
