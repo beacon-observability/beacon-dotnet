@@ -4,8 +4,8 @@
 
 set -euo pipefail
 
-if [[ $# -ne 4 ]]; then
-  echo "Usage: $0 <v1.0.0-rpm> <candidate-rpm> <candidate-zip> <evidence-directory>" >&2
+if [[ $# -lt 4 || $# -gt 5 ]]; then
+  echo "Usage: $0 <v1.0.0-rpm> <candidate-rpm> <candidate-zip> <evidence-directory> [v1.1.2-rpm]" >&2
   exit 2
 fi
 
@@ -107,9 +107,11 @@ grep -Fm1 'Everything is ready' < <(timeout 30 docker logs --follow "$collector"
 
 run_case() {
   local scenario="$1" rpm="$2"
+  local previous_rpm="${3:-$rpm}"
   docker run --rm --platform linux/amd64 --network "$network" \
     --mount "type=bind,src=$work,dst=/test,readonly" \
     --mount "type=bind,src=$rpm,dst=/beacon.rpm,readonly" \
+    --mount "type=bind,src=$previous_rpm,dst=/previous.rpm,readonly" \
     -i "$centos_image" bash -se -- "$scenario" > "$evidence/$scenario.log" 2>&1 <<'EOF'
 set -euo pipefail
 ulimit -c 0
@@ -133,8 +135,22 @@ if [[ "$scenario" == candidate-zip ]]; then
   home=/test/zip
   launcher=("$home/instrument.sh")
 else
-  rpm -i /beacon.rpm
-  rpm -q beacon-dotnet
+  if [[ "$scenario" == upgrade-* ]]; then
+    rpm -i /previous.rpm
+    rpm -q --qf 'Before upgrade: %{EPOCH}:%{VERSION}-%{RELEASE}.%{ARCH}\n' beacon-dotnet
+    rpm -U /beacon.rpm
+    if rpm -U --test /previous.rpm > /tmp/downgrade.log 2>&1; then
+      echo "RPM accepted the previous package without --oldpackage" >&2
+      exit 1
+    fi
+    grep -F 'which is newer than' /tmp/downgrade.log
+  else
+    rpm -i /beacon.rpm
+  fi
+  evr='%{EPOCH}:%{VERSION}-%{RELEASE}.%{ARCH}\n'
+  installed="$(rpm -q --qf "$evr" beacon-dotnet)"
+  test "$installed" = "$(rpm -qp --qf "$evr" /beacon.rpm)"
+  printf 'Installed: %s\n' "$installed"
   rpm -V beacon-dotnet
   beacon-dotnet status
   home=/opt/beacon/dotnet
@@ -186,11 +202,19 @@ EOF
 run_case baseline-rpm "$baseline"
 run_case candidate-rpm "$candidate"
 run_case candidate-zip "$candidate"
+run_case upgrade-v1.0.0 "$candidate" "$baseline"
+scenarios=(candidate-rpm candidate-zip upgrade-v1.0.0)
+if [[ $# -eq 5 ]]; then
+  previous="$(realpath "$5")"
+  sha256sum "$previous" >> "$evidence/inputs.txt"
+  run_case upgrade-v1.1.2 "$candidate" "$previous"
+  scenarios+=(upgrade-v1.1.2)
+fi
 
 # The Collector closes and flushes the file exporter during shutdown.
 docker stop --time 15 "$collector" >/dev/null
 test "$(docker inspect -f '{{.State.ExitCode}}' "$collector")" = 0
-for scenario in candidate-rpm candidate-zip; do
+for scenario in "${scenarios[@]}"; do
   if ! jq -es --arg service "$scenario" '
     any(.[] | .resourceSpans[]?;
       any(.resource.attributes[]?; .key == "service.name" and .value.stringValue == $service)

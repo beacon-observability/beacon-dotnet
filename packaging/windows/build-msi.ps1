@@ -20,10 +20,17 @@ if ($versionLine.Count -ne 1) {
     throw "Expected exactly one beacon.version entry."
 }
 $version = $versionLine.Substring("beacon.version=".Length)
-if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
-    throw "Invalid Beacon version '$version'."
+if ($version -eq "1.1.2.1" -and $env:BEACON_MAINTENANCE_MSI_TEST -eq "true") {
+    # Keep exercising MSI in regular CI. Windows Installer compares three fields.
+    # The CentOS 7 release workflow never publishes an MSI for this version.
+    $msiVersion = "1.1.2"
 }
-$msiVersion = ($version -split '-', 2)[0]
+else {
+    if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
+        throw "Invalid Beacon MSI version '$version'."
+    }
+    $msiVersion = ($version -split '-', 2)[0]
+}
 
 $requiredFiles = @(
     "LICENSE",
