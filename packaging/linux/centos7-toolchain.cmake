@@ -12,7 +12,9 @@ endif()
 set(CMAKE_C_COMPILER_TARGET x86_64-redhat-linux-gnu)
 set(CMAKE_CXX_COMPILER_TARGET x86_64-redhat-linux-gnu)
 set(CMAKE_C_FLAGS_INIT "--gcc-install-dir=\"${gcc_install_dir}\"")
-set(CMAKE_CXX_FLAGS_INIT "--gcc-install-dir=\"${gcc_install_dir}\"")
+# glibc 2.17 keeps pthread_create in libpthread. Pass -pthread to Clang so
+# the link adds libpthread after the static C++ runtime that references it.
+set(CMAKE_CXX_FLAGS_INIT "--gcc-install-dir=\"${gcc_install_dir}\" -pthread")
 
 # The modern Clang driver does not autodetect the CentOS 7 /usr/lib64 layout.
 set(centos7_link_flags "-B\"${CMAKE_SYSROOT}/usr/lib64\" -L\"${CMAKE_SYSROOT}/usr/lib64\"")
