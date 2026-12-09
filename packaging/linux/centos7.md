@@ -8,7 +8,7 @@ baseline with a `net8.0` payload. Beacon v1.0.0, v1.1.1, and the v1.1.0 tag
 also target .NET 8. Beacon v1.1.3, v1.1.4, and `main` at `8a70c70d` target
 .NET 10 and 11 following upstream change `427cb6e6`. Keep the .NET 8 build on
 the v1.1.2 maintenance line. To adopt the packaging approach on `main`, wire
-the CMake toolchain into its current build driver, then verify its own complete
+the CMake toolchain into its Fallout build driver, then verify its own complete
 payload against the runtime and operating system that the resulting package
 will target. The .NET 8 managed payload and the profiler are built together.
 
@@ -30,7 +30,6 @@ headers and runtime archives. Host Clang compiles and links against that
 sysroot using the existing Nuke `BuildTracer` target.
 
 ```bash
-export CMAKE_BUILD_PARALLEL_LEVEL=4
 bash packaging/linux/build-centos7.sh bin/beacon-centos7
 (cd bin/beacon-centos7 && sha256sum --check ./*.sha256)
 python3 packaging/linux/check-centos7-abi.py bin/beacon-centos7/*.rpm bin/beacon-centos7/*.zip
@@ -48,6 +47,9 @@ The CI check extracts each final package and inspects its x86-64 ELF payload.
 The native ABI gate permits numerical glibc symbol versions up to `GLIBC_2.17`
 and standard glibc SONAMEs. It rejects dynamic C++ runtime dependencies,
 loader search paths, packed relative relocations, and private glibc symbols.
+The CentOS 7 candidate's highest requirement is `clock_gettime@GLIBC_2.17`.
+Its dynamic dependencies are `libc.so.6`, `libdl.so.2`, `libm.so.6` and
+`ld-linux-x86-64.so.2`.
 The main packaging workflow continues to use its normal toolchain.
 
 ## Verify on CentOS 7.9

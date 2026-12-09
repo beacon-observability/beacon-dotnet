@@ -21,7 +21,14 @@ fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/beacon-centos7-build.XXXXXX")"
 packages="$(mktemp -d "$(dirname "$output")/.beacon-centos7-packages.XXXXXX")"
-trap 'rm -rf -- "$work" "$packages"' EXIT
+
+cleanup() {
+  # The sysroot includes read-only directories. Restore owner write access
+  # to the temporary directories before removing the extracted tree.
+  find "$work" -type d -exec chmod u+w -- {} +
+  rm -rf -- "$work" "$packages"
+}
+trap cleanup EXIT
 
 export BEACON_CENTOS7_SYSROOT="$work/sysroot"
 mkdir "$BEACON_CENTOS7_SYSROOT"

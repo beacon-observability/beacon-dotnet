@@ -25,8 +25,10 @@ centos_image=centos@sha256:be65f488b7764ad3638f236b7b515b3678369a5124c47b8d32916
 collector_image=otel/opentelemetry-collector-contrib@sha256:89107a3a8f4636a396927edf7025bb9614b8da2d92f4cc3f43109e8d115736e2
 
 cleanup() {
-  docker logs "$collector" > "$evidence/collector.log" 2>&1 || true
-  docker rm -f "$collector" >/dev/null 2>&1 || true
+  if docker container inspect "$collector" >/dev/null 2>&1; then
+    docker logs "$collector" > "$evidence/collector.log" 2>&1 || true
+    docker rm -f "$collector" >/dev/null 2>&1 || true
+  fi
   docker network rm "$network" >/dev/null 2>&1 || true
   rm -rf -- "$work"
 }
@@ -45,13 +47,13 @@ download() {
 mkdir "$work/zip" "$work/runtime-lib" "$work/app"
 unzip -q "$zip" -d "$work/zip"
 download https://dotnetcli.blob.core.windows.net/dotnet/aspnetcore/Runtime/8.0.16/aspnetcore-runtime-8.0.16-linux-x64.tar.gz \
-  "$work/runtime.tar.gz" sha512 \
+  "$work/runtime.tar.gz" sha512sum \
   0256cac4151acd6ffc82b0b7b6421f304817b6fdc2d9cb232018cf993e40da6b228d415397dd1b1b34859cffe1d8fc7bd7bb470df81128374e5c944a14c58360
 download https://vault.centos.org/7.9.2009/os/x86_64/Packages/libicu-50.2-4.el7_7.x86_64.rpm \
-  "$work/libicu.rpm" sha256 385bbe52268984f42689f2c26b6a6901a940c33b8ca68f7e0d1ca03524f209ae
+  "$work/libicu.rpm" sha256sum 385bbe52268984f42689f2c26b6a6901a940c33b8ca68f7e0d1ca03524f209ae
 # The Microsoft runtime requires newer GLIBCXX symbols than the CentOS 7 libstdc++ offers.
 download https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-ng-12.2.0-h46fd767_19.tar.bz2 \
-  "$work/libstdcxx.tar.bz2" sha256 0289e6a7b9a5249161a3967909e12dcfb4ab4475cdede984635d3fb65c606f08
+  "$work/libstdcxx.tar.bz2" sha256sum 0289e6a7b9a5249161a3967909e12dcfb4ab4475cdede984635d3fb65c606f08
 tar -xjf "$work/libstdcxx.tar.bz2" -C "$work/runtime-lib" lib/libstdc++.so.6 lib/libstdc++.so.6.0.30
 
 cat > "$work/app/Probe.csproj" <<'EOF'
@@ -68,6 +70,7 @@ var app = WebApplication.CreateBuilder(args).Build();
 app.MapGet("/beacon-abi-probe", () => "beacon-probe-ok");
 app.Run();
 EOF
+dotnet --version
 dotnet publish "$work/app/Probe.csproj" -c Release -o "$work/probe"
 
 {
