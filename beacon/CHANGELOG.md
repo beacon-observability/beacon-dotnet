@@ -10,6 +10,9 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+- Add an opt-in RPM and ZIP build for the CentOS 7.9 x86_64 native profiler.
+  See the [native profiler compatibility scope](../packaging/linux/centos7.md).
+
 ## 1.1.4 - 2026-12-03
 
 - Move `observed_at` and `occurrence_id` out of the compact Security JSON Body

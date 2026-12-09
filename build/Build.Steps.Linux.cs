@@ -5,19 +5,24 @@ using static Fallout.Common.EnvironmentInfo;
 
 partial class Build
 {
+    [Parameter("The CMake build directory for the Linux native profiler.")]
+    readonly AbsolutePath LinuxNativeBuildDirectory;
+
+    AbsolutePath LinuxNativeBuildPath => LinuxNativeBuildDirectory ?? NativeProfilerProject.Directory / "build";
+
     Target CompileNativeSrcLinux => _ => _
         .Unlisted()
         .After(CreateRequiredDirectories)
         .OnlyWhenStatic(() => IsLinux)
         .Executes(() =>
         {
-            var buildDirectory = NativeProfilerProject.Directory / "build";
+            var buildDirectory = LinuxNativeBuildPath;
             buildDirectory.CreateDirectory();
 
             var (major, minor, patch) = VersionHelper.GetVersionParts();
 
             CMake.Value(
-                arguments: $"../ -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DOTEL_AUTO_VERSION={VersionHelper.GetVersionWithoutSuffixes()} -DOTEL_AUTO_VERSION_MAJOR={major} -DOTEL_AUTO_VERSION_MINOR={minor} -DOTEL_AUTO_VERSION_PATCH={patch}",
+                arguments: $"-S \"{NativeProfilerProject.Directory}\" -B . -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DOTEL_AUTO_VERSION={VersionHelper.GetVersionWithoutSuffixes()} -DOTEL_AUTO_VERSION_MAJOR={major} -DOTEL_AUTO_VERSION_MINOR={minor} -DOTEL_AUTO_VERSION_PATCH={patch}",
                 workingDirectory: buildDirectory);
             CMake.Value(
                 arguments: "--build . --parallel",
@@ -56,7 +61,7 @@ partial class Build
         .Executes(() =>
         {
             // Copy Native files
-            var source = NativeProfilerProject.Directory / "build" / "bin";
+            var source = LinuxNativeBuildPath / "bin";
             var sourceLib = source / $"{NativeProfilerProject.Name}.so";
             var sourceDebug = source / $"{NativeProfilerProject.Name}.so.debug";
             var platform = Platform.ToString().ToLowerInvariant();

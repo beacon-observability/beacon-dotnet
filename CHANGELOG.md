@@ -18,6 +18,8 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Added
 
+- Add an opt-in Beacon RPM and ZIP build for the CentOS 7.9 x86_64 native
+  profiler ABI. The managed payload requires a compatible .NET host.
 - Beacon-only opt-in runtime assembly inventory over OTEL Logs, with serial
   refresh and bounded multipart records, plus experimental ASP.NET Core query
   to file-read, SQL-template, HTTP-destination and process-invocation flow observations.
