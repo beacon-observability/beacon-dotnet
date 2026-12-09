@@ -24,6 +24,9 @@ Run the packaging tests with:
 bash packaging/linux/build-packages.test.sh
 ```
 
+For the dedicated CentOS 7.9 x86_64 RPM and ZIP, see the
+[native profiler build and validation instructions](linux/centos7.md).
+
 ## Windows
 
 Build the MSI on Windows after generating the PowerShell installation module:

@@ -156,12 +156,14 @@ elseif(ISLINUX)
     add_compile_options(-stdlib=libstdc++ -DLINUX -Wno-pragmas)
     # Enable additional hardening on modern versions of Linux
     # Require glibc 2.27+ for _FORTIFY_SOURCE=2
-    execute_process(COMMAND ldd --version OUTPUT_VARIABLE LDD_VERSION)
-    if (LDD_VERSION MATCHES "([0-9]+)\\.([0-9]+)")
-        set(GLIBC_MAJOR ${CMAKE_MATCH_1})
-        set(GLIBC_MINOR ${CMAKE_MATCH_2})
-        if ((GLIBC_MAJOR EQUAL 2 AND GLIBC_MINOR GREATER 26) OR GLIBC_MAJOR GREATER 2)
-            add_compile_options(-D_FORTIFY_SOURCE=2)
+    if (NOT CMAKE_CROSSCOMPILING)
+        execute_process(COMMAND ldd --version OUTPUT_VARIABLE LDD_VERSION)
+        if (LDD_VERSION MATCHES "([0-9]+)\\.([0-9]+)")
+            set(GLIBC_MAJOR ${CMAKE_MATCH_1})
+            set(GLIBC_MINOR ${CMAKE_MATCH_2})
+            if ((GLIBC_MAJOR EQUAL 2 AND GLIBC_MINOR GREATER 26) OR GLIBC_MAJOR GREATER 2)
+                add_compile_options(-D_FORTIFY_SOURCE=2)
+            endif()
         endif()
     endif()
 endif()
@@ -336,4 +338,10 @@ target_link_libraries(${TARGET_NAME} "OpenTelemetry.AutoInstrumentation.Native.s
 
 if (ISLINUX)
     target_link_libraries(${TARGET_NAME} -Wl,--build-id)
+    if (BEACON_CENTOS7_EXPORTS)
+        # The sysroot's static libstdc++ uses the old copy-on-write string ABI.
+        # Prevent its C++ template symbols from binding to the CLR's system libstdc++.
+        target_link_options(${TARGET_NAME} PRIVATE "LINKER:--version-script,${BEACON_CENTOS7_EXPORTS}")
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY LINK_DEPENDS "${BEACON_CENTOS7_EXPORTS}")
+    endif()
 endif()

@@ -7,6 +7,7 @@ input=""
 output=""
 architecture=""
 format="all"
+centos7=false
 
 fail() {
   echo "error: $*" >&2
@@ -14,7 +15,7 @@ fail() {
 }
 
 usage() {
-  echo "usage: $0 --input <tracer-home> --output <directory> --architecture <amd64|arm64> [--format <deb|rpm|all>]" >&2
+  echo "usage: $0 --input <tracer-home> --output <directory> --architecture <amd64|arm64> [--format <deb|rpm|all>] [--centos7]" >&2
   exit 2
 }
 
@@ -24,6 +25,7 @@ while [[ $# -gt 0 ]]; do
     --output) [[ $# -ge 2 ]] || usage; output="$2"; shift 2 ;;
     --architecture) [[ $# -ge 2 ]] || usage; architecture="$2"; shift 2 ;;
     --format) [[ $# -ge 2 ]] || usage; format="$2"; shift 2 ;;
+    --centos7) centos7=true; shift ;;
     *) usage ;;
   esac
 done
@@ -31,6 +33,9 @@ done
 [[ -n "${input}" && -n "${output}" && -n "${architecture}" ]] || usage
 [[ "${architecture}" == "amd64" || "${architecture}" == "arm64" ]] || fail "unsupported architecture: ${architecture}"
 [[ "${format}" == "deb" || "${format}" == "rpm" || "${format}" == "all" ]] || fail "unsupported format: ${format}"
+if ${centos7}; then
+  [[ "${architecture}" == "amd64" && "${format}" == "rpm" ]] || fail "--centos7 requires --architecture amd64 --format rpm"
+fi
 [[ -d "${input}" ]] || fail "input directory does not exist: ${input}"
 [[ -f "${input}/instrument.sh" ]] || fail "input does not contain instrument.sh"
 [[ -f "${input}/LICENSE" ]] || fail "input does not contain LICENSE"
@@ -50,6 +55,9 @@ case "${architecture}" in
   amd64) beacon_target="linux-glibc-x64"; runtime_arch="x64"; rpm_arch="x86_64" ;;
   arm64) beacon_target="linux-glibc-arm64"; runtime_arch="arm64"; rpm_arch="aarch64" ;;
 esac
+if ${centos7}; then
+  beacon_target="linux-glibc-x64-centos7"
+fi
 [[ -f "${input}/linux-${runtime_arch}/OpenTelemetry.AutoInstrumentation.Native.so" ]] || \
   fail "input does not contain the linux-${runtime_arch} native profiler"
 
@@ -110,6 +118,16 @@ if [[ "${format}" == "rpm" || "${format}" == "all" ]]; then
   else
     rpm_release="1"
   fi
+  rpm_suffix=""
+  rpm_glibc_requirement="glibc"
+  rpm_payload_args=()
+  if ${centos7}; then
+    rpm_release="${rpm_release}.centos7"
+    rpm_suffix="-centos7"
+    rpm_glibc_requirement="glibc >= 2.17"
+    # CentOS 7's RPM cannot unpack the zstd payload used by newer builders.
+    rpm_payload_args=(--define "_binary_payload w9.gzdio")
+  fi
   rpm_top="${staging}/rpmbuild"
   mkdir -p "${rpm_top}"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
   tar -C "${staging}" -czf "${rpm_top}/SOURCES/beacon-dotnet-${rpm_version}.tar.gz" package-root
@@ -125,7 +143,7 @@ Source0: beacon-dotnet-${rpm_version}.tar.gz
 BuildArch: ${rpm_arch}
 AutoReqProv: no
 Requires: /bin/sh
-Requires: glibc
+Requires: ${rpm_glibc_requirement}
 
 %description
 OpenTelemetry-based automatic instrumentation for .NET applications.
@@ -151,6 +169,7 @@ EOF
   if ! rpmbuild -bb \
       --define "_topdir ${rpm_top}" \
       --define "_build_id_links none" \
+      "${rpm_payload_args[@]}" \
       --target "${rpm_arch}" \
       "${rpm_top}/SPECS/beacon-dotnet.spec" >"${rpm_log}" 2>&1; then
     cat "${rpm_log}" >&2
@@ -158,7 +177,7 @@ EOF
   fi
   built_rpm="$(find "${rpm_top}/RPMS" -type f -name '*.rpm' -print -quit)"
   [[ -n "${built_rpm}" ]] || fail "rpmbuild did not produce an RPM"
-  rpm_path="${output}/beacon-dotnet-${version}-linux-${rpm_arch}.rpm"
+  rpm_path="${output}/beacon-dotnet-${version}-linux-${rpm_arch}${rpm_suffix}.rpm"
   [[ ! -e "${rpm_path}" ]] || fail "output already exists: ${rpm_path}"
   cp "${built_rpm}" "${rpm_path}"
   artifacts+=("${rpm_path}")
