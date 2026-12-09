@@ -15,7 +15,8 @@ post-publication validation.
   baseline tag remains in the repository for source provenance.
 - [`Directory.Build.props`](../Directory.Build.props) isolates the
   upstream-derived assembly and NuGet version from product tags. Update
-  `BeaconUpstreamDevelopmentVersion` whenever the upstream baseline advances.
+  `BeaconUpstreamDevelopmentVersion` in [`Version.props`](Version.props) whenever
+  the upstream baseline advances.
 - The Beacon product version is maintained independently of the upstream
   baseline in [`upstream.lock.json`](upstream.lock.json). Do not globally
   replace upstream assembly versions, NuGet dependencies, or instrumentation
@@ -108,7 +109,9 @@ Review and merge the release preparation on `release/1.1.2` before tagging
 the merged source. This release uses the four-part product version
 `1.1.2.1`. Normal Beacon releases continue to use SemVer. The MinVer override
 keeps the upstream-derived version core and treats the Beacon version as
-prerelease identifiers. MSI CI uses the three-field Windows Installer product
+prerelease identifiers. This release also passes that identity to Nuke, which
+sets the native version and writes the distribution `VERSION` file. MSI CI
+uses the three-field Windows Installer product
 version `1.1.2`. MSI and NuGet artifacts are outside this release.
 
 The exact tag runs `beacon-release-centos7.yml`. It builds the CentOS 7 RPM and

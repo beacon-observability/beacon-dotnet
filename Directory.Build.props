@@ -1,5 +1,6 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)Common.props" />
+  <Import Project="$(MSBuildThisFileDirectory)beacon/Version.props" />
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -11,8 +12,6 @@
       changing the upstream-derived assembly and NuGet version calculated by
       MinVer. Update the base when beacon/upstream.lock.json is advanced.
     -->
-    <BeaconUpstreamDevelopmentVersion>1.17.1</BeaconUpstreamDevelopmentVersion>
-    <BeaconProductVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)beacon/version.properties').Trim().Replace('beacon.version=', ''))</BeaconProductVersion>
-    <MinVerVersionOverride>$(BeaconUpstreamDevelopmentVersion)-beacon.$(BeaconProductVersion)</MinVerVersionOverride>
+    <MinVerVersionOverride>$(BeaconComponentVersion)</MinVerVersionOverride>
   </PropertyGroup>
 </Project>

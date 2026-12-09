@@ -5,4 +5,11 @@
   <!-- Uncomment to include parent Directory.Build.props file -->
   <!--<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />-->
 
+  <Import Project="../beacon/Version.props" />
+  <PropertyGroup Condition="'$(BeaconProductVersion)' == '1.1.2.1'">
+    <!-- MinVer ignores the four-part tag. Use the managed component identity
+         for the native build and distribution VERSION file for this release. -->
+    <MinVerVersionOverride>$(BeaconComponentVersion)</MinVerVersionOverride>
+  </PropertyGroup>
+
 </Project>

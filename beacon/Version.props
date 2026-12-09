@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <BeaconUpstreamDevelopmentVersion>1.17.1</BeaconUpstreamDevelopmentVersion>
+    <BeaconProductVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)version.properties').Trim().Replace('beacon.version=', ''))</BeaconProductVersion>
+    <BeaconComponentVersion>$(BeaconUpstreamDevelopmentVersion)-beacon.$(BeaconProductVersion)</BeaconComponentVersion>
+  </PropertyGroup>
+</Project>
