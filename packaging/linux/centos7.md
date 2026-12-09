@@ -60,23 +60,29 @@ images, an isolated Docker network, and Microsoft's ASP.NET Core runtime
 CentOS's signed ICU RPM and provides a private `libstdc++` for the Microsoft
 runtime. It checks the profiler's `ldd` output independently of that library.
 
-Download the original v1.0.0 RPM and published checksums with GitHub CLI.
+Download the original v1.0.0 and v1.1.2 RPMs and their published checksums
+with GitHub CLI.
 The smoke test also needs `curl`, `unzip` and `jq` on the host.
 
 ```bash
-gh release download v1.0.0 --repo beacon-observability/beacon-dotnet \
-  --dir bin/beacon-centos7-baseline --pattern '*linux-x86_64.rpm' --pattern checksums.txt
-(cd bin/beacon-centos7-baseline && sha256sum --check --ignore-missing checksums.txt)
+for version in 1.0.0 1.1.2; do
+  gh release download "v$version" --repo beacon-observability/beacon-dotnet \
+    --dir "bin/beacon-centos7-baseline-$version" --pattern "beacon-dotnet-$version-linux-x86_64.rpm" --pattern checksums.txt
+  (cd "bin/beacon-centos7-baseline-$version" && sha256sum --check --ignore-missing checksums.txt)
+done
+version="$(sed -n 's/^beacon\.version=//p' beacon/version.properties)"
 bash packaging/linux/test-centos7.sh \
-  bin/beacon-centos7-baseline/beacon-dotnet-1.0.0-linux-x86_64.rpm \
-  bin/beacon-centos7/beacon-dotnet-1.1.2-linux-x86_64-centos7.rpm \
-  bin/beacon-centos7/beacon-dotnet-auto-1.1.2-linux-glibc-x64.zip \
-  bin/beacon-centos7-evidence
+  bin/beacon-centos7-baseline-1.0.0/beacon-dotnet-1.0.0-linux-x86_64.rpm \
+  "bin/beacon-centos7/beacon-dotnet-$version-linux-x86_64-centos7.rpm" \
+  "bin/beacon-centos7/beacon-dotnet-auto-$version-linux-glibc-x64.zip" \
+  bin/beacon-centos7-evidence \
+  bin/beacon-centos7-baseline-1.1.2/beacon-dotnet-1.1.2-linux-x86_64.rpm
 ```
 
 The baseline must reproduce the loader error. Each rebuilt package must serve
-the probe request with the profiler mapped and attached. The test checks the
-Collector's OTLP output for an ASP.NET Core server span from each package.
+the probe request with the profiler mapped and attached. The RPM must also
+upgrade both installed baselines. The test checks the Collector's OTLP output
+for an ASP.NET Core server span after fresh installs and upgrades.
 The container exercises the CentOS 7.9 userspace on the builder's kernel.
 The compatibility scope is CentOS 7 x86_64 with a working .NET 8 runtime.
 CentOS 7 and .NET 8 have reached vendor end of support.
