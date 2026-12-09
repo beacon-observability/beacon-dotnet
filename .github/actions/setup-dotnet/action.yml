@@ -6,8 +6,14 @@ runs:
   steps:
     - name: Setup .NET
       uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      env:
+        # Keep runner-provided SDKs out of the CLI's SDK selection.
+        DOTNET_INSTALL_DIR: ${{ runner.temp }}/beacon-dotnet
       with:
         dotnet-version: |
           8.0.425
           9.0.318
           10.0.401
+    - name: Show selected .NET SDK and installed runtimes
+      shell: pwsh
+      run: dotnet --info
