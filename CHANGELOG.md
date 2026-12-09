@@ -9,6 +9,7 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Added
 
+- Add an opt-in Beacon Linux x64 RPM and ZIP build for the CentOS 7 glibc ABI.
 - Beacon-only opt-in runtime assembly inventory over OTEL Logs, with serial
   refresh and bounded multipart records, plus experimental ASP.NET Core query
   to file-read, SQL-template, HTTP-destination and process-invocation flow observations.
