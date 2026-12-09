@@ -338,4 +338,10 @@ target_link_libraries(${TARGET_NAME} "OpenTelemetry.AutoInstrumentation.Native.s
 
 if (ISLINUX)
     target_link_libraries(${TARGET_NAME} -Wl,--build-id)
+    if (BEACON_CENTOS7_EXPORTS)
+        # The sysroot's static libstdc++ uses the old copy-on-write string ABI.
+        # Prevent its C++ template symbols from binding to the CLR's system libstdc++.
+        target_link_options(${TARGET_NAME} PRIVATE "LINKER:--version-script,${BEACON_CENTOS7_EXPORTS}")
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY LINK_DEPENDS "${BEACON_CENTOS7_EXPORTS}")
+    endif()
 endif()

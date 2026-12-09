@@ -1,0 +1,5 @@
+/* Keep the public C exports and bind C++ symbols within the profiler. */
+{
+    local:
+        _Z*;
+};

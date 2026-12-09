@@ -4,6 +4,8 @@ The CentOS 7 package build targets the stock CentOS 7.9 x86_64 loader and
 glibc 2.17. Beacon CI installs the RPM and extracts the ZIP on a stock
 CentOS 7.9 container. It checks native dependency resolution and loads the
 profiler with `dlopen` in both packages.
+It also checks that the compatibility ZIP attaches the profiler and emits a
+trace on a modern Linux host with .NET 10 and .NET 11.
 
 The managed payload targets the main branch's .NET versions. Microsoft's
 official Linux x64 builds of [.NET 10][dotnet10] and [.NET 11][dotnet11]
