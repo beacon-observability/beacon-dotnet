@@ -243,6 +243,8 @@ jobs:
           path: bin/installation-scripts
       - name: Build MSI
         shell: pwsh
+        env:
+          BEACON_MAINTENANCE_MSI_TEST: 'true'
         run: |
           bash beacon/scripts/write-metadata.sh `
             --directory bin/tracer-home `

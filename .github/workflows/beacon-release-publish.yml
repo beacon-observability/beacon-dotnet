@@ -14,7 +14,7 @@ permissions:
 jobs:
   msi-installer:
     name: MSI installer on ${{ matrix.machine }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +50,7 @@ jobs:
 
   powershell-installer:
     name: PowerShell installer on ${{ matrix.machine }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +109,7 @@ jobs:
 
   deb-installer:
     name: DEB installer on ${{ matrix.machine }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:
@@ -157,7 +157,7 @@ jobs:
 
   rpm-installer:
     name: RPM installer on ${{ matrix.machine }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:
@@ -210,7 +210,7 @@ jobs:
 
   unix-installer:
     name: Shell installer on ${{ matrix.machine }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:
@@ -275,7 +275,7 @@ jobs:
 
   musl-installer:
     name: Shell installer on ${{ matrix.target }}
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v') && github.event.release.tag_name != 'v1.1.2.1'
     strategy:
       fail-fast: false
       matrix:

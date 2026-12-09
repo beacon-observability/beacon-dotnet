@@ -18,7 +18,8 @@ mapfile -t version_lines < <(sed -n 's/^beacon\.version=//p' "${version_file}")
 [[ ${#version_lines[@]} -eq 1 ]] || fail "version.properties must contain exactly one beacon.version"
 version="${version_lines[0]}"
 semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?(\+[0-9A-Za-z.-]+)?$'
-[[ "${version}" =~ ${semver} ]] || fail "invalid Beacon SemVer: ${version}"
+# This CentOS 7 maintenance release is the sole four-part product version.
+[[ "${version}" == 1.1.2.1 || "${version}" =~ ${semver} ]] || fail "invalid Beacon version: ${version}"
 
 upstream_tag="$(sed -n 's/.*"releaseTag": "\([^"]*\)".*/\1/p' "${lock_file}")"
 upstream_commit="$(sed -n 's/.*"releaseCommit": "\([0-9a-f]*\)".*/\1/p' "${lock_file}")"

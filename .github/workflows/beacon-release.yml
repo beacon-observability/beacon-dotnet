@@ -2,7 +2,9 @@ name: Beacon .NET Release
 
 on:
   push:
-    tags: [v*.*.*]
+    tags:
+      - 'v*.*.*'
+      - '!v1.1.2.1'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

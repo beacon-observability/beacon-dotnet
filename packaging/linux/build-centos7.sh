@@ -19,6 +19,8 @@ if [[ -e "$output" || -L "$output" ]]; then
   exit 1
 fi
 
+bash "$repository_root/beacon/scripts/check-version.sh"
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/beacon-centos7-build.XXXXXX")"
 packages="$(mktemp -d "$(dirname "$output")/.beacon-centos7-packages.XXXXXX")"
 

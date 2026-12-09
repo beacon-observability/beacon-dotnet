@@ -1,0 +1,117 @@
+name: Beacon .NET CentOS 7 Maintenance Release
+
+on:
+  push:
+    tags: [v1.1.2.1]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BEACON_RELEASE_TAG: ${{ github.ref_name }}
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check tag and source
+        run: |
+          bash beacon/scripts/check-version.sh
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: ./.github/actions/setup-dotnet
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang-18 ninja-build rpm cpio zip unzip
+          mkdir -p "$RUNNER_TEMP/beacon-clang"
+          ln -s /usr/bin/clang-18 "$RUNNER_TEMP/beacon-clang/clang"
+          ln -s /usr/bin/clang++-18 "$RUNNER_TEMP/beacon-clang/clang++"
+          echo "$RUNNER_TEMP/beacon-clang" >> "$GITHUB_PATH"
+      - name: Build and verify the CentOS 7 assets
+        run: |
+          bash packaging/linux/build-centos7.sh bin/beacon-centos7
+          cd bin/beacon-centos7
+          rpm=beacon-dotnet-1.1.2.1-linux-x86_64-centos7.rpm
+          zip=beacon-dotnet-auto-1.1.2.1-linux-glibc-x64.zip
+          cat "$rpm.sha256" "$zip.sha256" > checksums.txt
+          sha256sum -c checksums.txt
+          test "$(rpm -qp --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}' "$rpm")" = '0:1.1.2.1-1.centos7.x86_64'
+          rpm2cpio "$rpm" | cpio --quiet -i --to-stdout '*/BEACON-METADATA.json' > "$RUNNER_TEMP/rpm-metadata.json"
+          unzip -p "$zip" BEACON-METADATA.json > "$RUNNER_TEMP/zip-metadata.json"
+          cmp "$RUNNER_TEMP/rpm-metadata.json" "$RUNNER_TEMP/zip-metadata.json"
+          jq -e --arg commit "$GITHUB_SHA" \
+            '.version == "1.1.2.1" and .target == "linux-glibc-x64" and .sourceCommit == $commit' \
+            "$RUNNER_TEMP/zip-metadata.json"
+      - name: Verify fresh installs and RPM upgrades on CentOS 7.9
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for version in 1.0.0 1.1.2; do
+            gh release download "v$version" --repo "$GITHUB_REPOSITORY" \
+              --dir "bin/baseline-$version" --pattern "beacon-dotnet-$version-linux-x86_64.rpm" --pattern checksums.txt
+            (cd "bin/baseline-$version" && sha256sum -c --ignore-missing checksums.txt)
+          done
+          bash packaging/linux/test-centos7.sh \
+            bin/baseline-1.0.0/beacon-dotnet-1.0.0-linux-x86_64.rpm \
+            bin/beacon-centos7/beacon-dotnet-1.1.2.1-linux-x86_64-centos7.rpm \
+            bin/beacon-centos7/beacon-dotnet-auto-1.1.2.1-linux-glibc-x64.zip \
+            bin/centos7-evidence \
+            bin/baseline-1.1.2/beacon-dotnet-1.1.2-linux-x86_64.rpm
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: centos7-acceptance
+          path: bin/centos7-evidence/
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: centos7-release-assets
+          path: |
+            bin/beacon-centos7/*.rpm
+            bin/beacon-centos7/*.zip
+            bin/beacon-centos7/checksums.txt
+          if-no-files-found: error
+
+  create-draft:
+    needs: build-and-validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: centos7-release-assets
+          path: release
+      - name: Check staged assets
+        working-directory: release
+        run: sha256sum -c checksums.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*
+      - name: Create the maintenance release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" \
+            --draft --latest=false --title "$GITHUB_REF_NAME" \
+            --notes-file beacon/release-notes/1.1.2.1.md

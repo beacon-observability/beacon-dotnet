@@ -101,3 +101,25 @@ Do not announce a release until every validation passes. Published tags and
 assets are immutable; fix failures in code and increment the version. DataKit
 ingestion requires independent end-to-end validation and must not be inferred
 from OTLP export tests.
+
+## CentOS 7 maintenance release v1.1.2.1
+
+Review and merge the release preparation on `release/1.1.2` before tagging
+the merged source. This release uses the four-part product version
+`1.1.2.1`. Normal Beacon releases continue to use SemVer. The MinVer override
+keeps the upstream-derived version core and treats the Beacon version as
+prerelease identifiers. MSI CI uses the three-field Windows Installer product
+version `1.1.2`. MSI and NuGet artifacts are outside this release.
+
+The exact tag runs `beacon-release-centos7.yml`. It builds the CentOS 7 RPM and
+Linux glibc x64 ZIP, verifies their metadata and checksums, checks the glibc
+2.17 ABI, and runs the CentOS 7.9 / .NET 8.0.16 acceptance tests. It attests
+both packages and `checksums.txt` before creating a draft. The standard
+cross-platform tag and published-release jobs exclude this tag.
+
+Check the draft against the tag commit and verify all three downloaded assets
+with `gh attestation verify` using
+`--signer-workflow beacon-observability/beacon-dotnet/.github/workflows/beacon-release-centos7.yml --source-ref refs/tags/v1.1.2.1`.
+Publish with `gh release edit v1.1.2.1 --draft=false --latest=false`, then
+download the public assets and repeat the checksum and attestation checks.
+Confirm the latest release still points to the latest regular release.
