@@ -1,0 +1,24 @@
+{
+  "measurement": "process start through Agent bootstrap and immediate Main exit (includes shutdown), not isolated startup",
+  "warmup_per_mode": 1,
+  "samples_ms": {
+    "baseline": [
+      329.03989500482567,
+      341.5523379953811,
+      327.52827400690876,
+      328.5607750003692,
+      334.77299399964977
+    ],
+    "candidate": [
+      324.6845069952542,
+      326.2896820087917,
+      324.3490640015807,
+      327.4162070010789,
+      329.9174569983734
+    ]
+  },
+  "medians_ms": {
+    "baseline": 329.03989500482567,
+    "candidate": 326.2896820087917
+  }
+}
