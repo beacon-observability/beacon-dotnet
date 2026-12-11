@@ -21,9 +21,9 @@ and produces Beacon .NET artifacts from it. The product entry point is
   Release and run .NET 10 applications again.
 - Releases include a unified SHA-256 manifest, an SPDX SBOM, and GitHub artifact
   attestations.
-- An opt-in [Security runtime assembly inventory](security/README.md) is in
-  development. Security finding detection and end-to-end DataKit ingestion are
-  not yet within the verified support scope.
+- Experimental [Security flow findings and runtime inventory](security/README.md)
+  use dedicated protobuf with independent HTTP/managed gRPC. Broader detection
+  coverage and searchable center acceptance remain outside the verified scope.
 
 These statements describe the engineering readiness of Beacon itself. Upstream
 support is not automatically treated as verified Beacon support.

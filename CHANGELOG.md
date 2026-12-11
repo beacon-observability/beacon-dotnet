@@ -10,17 +10,17 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Fix native loader assembly references when Beacon product tags cross a major
   version, keeping the native build driver aligned with managed version inputs.
 
-- **Breaking Security output:** emit compact v2 JSON directly in Body, move event
-  time to native log metadata and occurrence identity to `event_id`, and retain
-  invocation `span_id` plus default `no_evidence` filtering. Inventory and record
-  budgets measure final Body bytes.
+- **Breaking Security output:** move online findings and SBOM from OTLP Logs
+  JSON to the dedicated `beacon.security.v1` protobuf service. Configure the
+  independent Security mode/endpoint; retained local JSON and fingerprint v1
+  remain compatible. See the [migration guide](beacon/security/WIRE-PROTOCOL.md).
 
 
 ### Added
 
 - Add an opt-in Beacon RPM and ZIP build for the CentOS 7.9 x86_64 native
   profiler ABI. The managed payload requires a compatible .NET host.
-- Beacon-only opt-in runtime assembly inventory over OTEL Logs, with serial
+- Beacon-only opt-in runtime assembly inventory over Security protobuf, with serial
   refresh and bounded multipart records, plus experimental ASP.NET Core query
   to file-read, SQL-template, HTTP-destination and process-invocation flow observations.
 - Declare the experimental Security contract versions and pinned schema/vector
@@ -29,6 +29,19 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
   an optional rotating JSONL finding evidence file.
 
 ### Changed
+
+- Fix Windows Framework integration and NuGet test restores by constraining
+  their PKCS cryptography dependency to the safe 11.0.1 patch.
+
+- Fix Security CI restores by pinning patched JSON and cryptography packages,
+  updating the .NET 10/11 CI SDK patches, and correcting Framework-only
+  exporter compiler diagnostics.
+
+- Migrate experimental Security findings and SBOM to the dedicated pinned
+  `beacon.security.v1` protobuf service, with independent HTTP/managed gRPC,
+  bounded delivery, strict snapshot hashing and preserved local diagnostics.
+  Remote export now requires explicit Security mode/endpoint configuration;
+  Security no longer emits OTLP Logs. See the Security wire migration guide.
 
 - Publish Beacon Security assembly inventories on the first valid collection,
   when dependencies change, and when an unchanged inventory is due for resend.

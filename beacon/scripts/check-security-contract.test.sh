@@ -11,6 +11,7 @@ check="${repository_root}/beacon/scripts/check-security-contract.sh"
 
 reset_fixture() {
   cp "${repository_root}/beacon/security/"*.json "${test_root}/"
+  cp -R "${repository_root}/beacon/security/wire-spec" "${test_root}/"
 }
 
 expect_rejected() {
@@ -33,6 +34,13 @@ expect_rejected "modified log Body schema"
 reset_fixture
 printf '\n' >> "${test_root}/fingerprint-v1.json"
 expect_rejected "modified conformance vectors"
+
+reset_fixture
+printf '\n' >> "${test_root}/wire-spec/proto/beacon/security/v1/finding.proto"
+expect_rejected "modified wire schema"
+reset_fixture
+printf '\n' >> "${test_root}/wire-spec/test-vectors/security-wire-v1/manifest.json"
+expect_rejected "modified wire manifest"
 
 for update in \
   '.target_schema_version = 3' \
@@ -62,7 +70,7 @@ security_test_checkout="${test_root}/checkout"
 mkdir -p "${security_test_checkout}"
 GIT_INDEX_FILE="${security_test_index}" git -C "${repository_root}" read-tree --empty
 GIT_INDEX_FILE="${security_test_index}" git -C "${repository_root}" add -- \
-  .gitattributes beacon/security/spec.lock.json \
+  .gitattributes beacon/security/spec.lock.json beacon/security/wire-spec \
   beacon/security/beacon-security-event-v2.schema.json beacon/security/beacon-security-log-body-v1.schema.json beacon/security/beacon-security-siem-v1.schema.json beacon/security/fingerprint-v1.json
 security_test_control="$(printf 'control\n' | git -C "${repository_root}" hash-object -w --stdin)"
 GIT_INDEX_FILE="${security_test_index}" git -C "${repository_root}" update-index --add \

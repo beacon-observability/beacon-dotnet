@@ -78,3 +78,8 @@
 /beacon/security/*.json text eol=lf
 
 /beacon/security/spec/** text eol=lf
+
+# Pinned binary vectors must never undergo checkout conversion.
+beacon/security/wire-spec/** text eol=lf
+beacon/security/wire-spec/**/*.bin -text
+src/OpenTelemetry.AutoInstrumentation/Security/Wire/Generated/*.g.cs text eol=lf

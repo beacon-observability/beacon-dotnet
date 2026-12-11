@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="System.Text.Json" />
     <PackageReference Include="Quartz" VersionOverride="$(LibraryVersion)" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'net472' or ('$(LibraryVersion)' != '' and $([MSBuild]::VersionLessThan('$(LibraryVersion)', '4.0.0'))) ">

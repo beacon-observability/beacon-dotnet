@@ -9,23 +9,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
-using OpenTelemetry.AutoInstrumentation.Configurations;
 
 namespace OpenTelemetry.AutoInstrumentation.Security;
 
-// Historical downstream reference only; producers bind native metadata with SecurityLogRecord.
+// Historical downstream JSON reference only; online producers use dedicated protobuf.
 internal static class SecuritySiem
 {
-    private static readonly Lazy<Dictionary<string, string>> Resource = new(() =>
-    {
-        var resource = Instrumentation.LoggerProvider?.GetResource() ?? ResourceConfigurator.CreateResourceBuilder(Instrumentation.ResourceSettings.Value).Build();
-        return resource.Attributes.Where(pair => pair.Value is string).ToDictionary(pair => pair.Key, pair => (string)pair.Value, StringComparer.Ordinal);
-    });
-
-    public static int WireBytes(string raw) => Encoding.UTF8.GetByteCount(Encode(raw, Resource.Value));
-
-    public static string Project(string raw) => Encode(raw, Resource.Value);
-
     public static string Encode(string raw, IDictionary<string, string>? resource = null, IDictionary<string, string>? context = null)
     {
         using var reader = JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(raw), XmlDictionaryReaderQuotas.Max);

@@ -10,6 +10,19 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+- Fix Windows Framework integration and NuGet test restores by constraining
+  their PKCS cryptography dependency to the safe 11.0.1 patch.
+
+- Fix Security CI restores by pinning patched JSON and cryptography packages,
+  updating the .NET 10/11 CI SDK patches, and correcting Framework-only
+  exporter compiler diagnostics.
+
+- Migrate experimental Security findings and SBOM to the dedicated pinned
+  `beacon.security.v1` protobuf service, with independent HTTP/managed gRPC,
+  bounded delivery, strict snapshot hashing and preserved local diagnostics.
+  Remote export now requires explicit Security mode/endpoint configuration;
+  Security no longer emits OTLP Logs. See the Security wire migration guide.
+
 - Add an opt-in RPM and ZIP build for the CentOS 7.9 x86_64 native profiler.
   See the [native profiler compatibility scope](../packaging/linux/centos7.md).
 

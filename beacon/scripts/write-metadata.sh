@@ -43,7 +43,9 @@ cp "${repository_root}/beacon/security/spec.lock.json" \
   "${repository_root}/beacon/security/beacon-security-siem-v1.schema.json" \
   "${repository_root}/beacon/security/beacon-security-log-body-v1.schema.json" \
   "${repository_root}/beacon/security/fingerprint-v1.json" \
+  "${repository_root}/beacon/security/WIRE-PROTOCOL.md" \
   "${directory}/beacon-security/"
+cp -R "${repository_root}/beacon/security/wire-spec" "${directory}/beacon-security/"
 
 cat > "${directory}/BEACON-METADATA.json" <<EOF
 {

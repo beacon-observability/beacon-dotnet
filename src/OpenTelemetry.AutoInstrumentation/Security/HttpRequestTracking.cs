@@ -10,7 +10,8 @@ internal static class HttpRequestTracking
 {
     private static readonly Lazy<string> ApplicationId = new(() =>
     {
-        var attributes = ResourceConfigurator.CreateResourceBuilder(Instrumentation.ResourceSettings.Value).Build().Attributes.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var resource = Instrumentation.SecurityResource ?? ResourceConfigurator.CreateResourceBuilder(Instrumentation.ResourceSettings.Value).Build();
+        var attributes = resource.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value);
         var serviceNamespace = attributes.TryGetValue("service.namespace", out var ns) ? ns as string ?? string.Empty : string.Empty;
         var serviceName = attributes.TryGetValue("service.name", out var name) ? name as string ?? "unknown_service" : "unknown_service";
         return FindingFingerprint.ApplicationId(serviceNamespace, serviceName);

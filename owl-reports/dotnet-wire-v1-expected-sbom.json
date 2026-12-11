@@ -1,0 +1,298 @@
+{
+  "service": "dotnet-wire-v1-20261211T080534Z",
+  "instance_id": "a49570c0-7e2f-49ca-8754-ffa9e621c253",
+  "collection_id": "64fa802e-c789-44bb-b589-82ad64df0027",
+  "event_id": "ed57b218-53d9-468f-bf1c-18c5bd9bf888",
+  "time_unix_nano": 1796976334607889800,
+  "snapshot_hash": "4b8ba9afda042467810a43011174901017edd3eab4555348449a77348ae049ea",
+  "dependencies": [
+    {
+      "name": "Google.Protobuf",
+      "version": "3.36.2.0"
+    },
+    {
+      "name": "Microsoft.AspNetCore",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Configuration",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Configuration.Abstractions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Configuration.Binder",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Configuration.EnvironmentVariables",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.DependencyInjection",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Diagnostics.Abstractions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Hosting.Abstractions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Logging",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Logging.Abstractions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Options",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Options.ConfigurationExtensions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Extensions.Primitives",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "Microsoft.Win32.Primitives",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.Api",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.Api.ProviderBuilderExtensions",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.AutoInstrumentation",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.AutoInstrumentation.Loader",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.AutoInstrumentation.PluginApi",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.AutoInstrumentation.StartupHook",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.Exporter.OpenTelemetryProtocol",
+      "version": "1.0.0.0"
+    },
+    {
+      "name": "OpenTelemetry.Instrumentation.Http",
+      "version": "1.21.0.1601"
+    },
+    {
+      "name": "OpenTelemetry.Resources.Azure",
+      "version": "1.21.0.1617"
+    },
+    {
+      "name": "OpenTelemetry.Resources.Container",
+      "version": "1.21.0.1618"
+    },
+    {
+      "name": "OpenTelemetry.Resources.Host",
+      "version": "1.21.0.1620"
+    },
+    {
+      "name": "OpenTelemetry.Resources.OperatingSystem",
+      "version": "1.21.0.1624"
+    },
+    {
+      "name": "OpenTelemetry.Resources.Process",
+      "version": "1.21.0.1621"
+    },
+    {
+      "name": "OpenTelemetry.Resources.ProcessRuntime",
+      "version": "1.21.0.1622"
+    },
+    {
+      "name": "System.Collections",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Collections.Concurrent",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Collections.Immutable",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Collections.NonGeneric",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.ComponentModel",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.ComponentModel.Primitives",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Console",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Diagnostics.DiagnosticSource",
+      "version": "11.0.0.0"
+    },
+    {
+      "name": "System.Diagnostics.FileVersionInfo",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Diagnostics.Process",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Diagnostics.StackTrace",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Diagnostics.Tracing",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.IO.FileSystem",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.IO.MemoryMappedFiles",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Linq",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Memory",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Net.Http",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Net.Primitives",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Net.Requests",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Net.Security",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Numerics.Vectors",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Private.CoreLib",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Private.Uri",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Reflection.Emit.ILGeneration",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Reflection.Emit.Lightweight",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Reflection.Metadata",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Reflection.Primitives",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Runtime",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Runtime.Extensions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Runtime.InteropServices",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Runtime.Loader",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Security.Cryptography",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Text.Encoding.Extensions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Text.Encodings.Web",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Text.Json",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Text.RegularExpressions",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Threading",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Threading.Thread",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Threading.ThreadPool",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "System.Threading.Timer",
+      "version": "10.0.0.0"
+    },
+    {
+      "name": "TestApplication.MinimalApi",
+      "version": "1.0.0.0"
+    }
+  ]
+}

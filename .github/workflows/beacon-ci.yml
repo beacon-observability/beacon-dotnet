@@ -35,6 +35,17 @@ jobs:
         run: |
           bash beacon/scripts/check-security-contract.test.sh
           bash beacon/scripts/package.test.sh
+      - name: Verify generated Security protobuf bindings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/security-protoc"
+          gh release download v36.2 --repo protocolbuffers/protobuf \
+            --pattern protoc-36.2-linux-x86_64.zip --dir "${RUNNER_TEMP}/security-protoc"
+          echo "121f6c7afe1d4d0e3ea6aab9432038599250134cbf4474cb1167d2c7decd4278  ${RUNNER_TEMP}/security-protoc/protoc-36.2-linux-x86_64.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/security-protoc/protoc-36.2-linux-x86_64.zip" -d "${RUNNER_TEMP}/security-protoc"
+          chmod +x "${RUNNER_TEMP}/security-protoc/bin/protoc"
+          PROTOC="${RUNNER_TEMP}/security-protoc/bin/protoc" bash beacon/scripts/generate-security-wire.sh --check
       - name: Test installation script uninstall
         run: |
           sh -n script-templates/otel-dotnet-auto-install.sh.template
