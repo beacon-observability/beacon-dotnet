@@ -25,7 +25,7 @@ internal sealed class SecurityExportSettings
         Require(enabled is "true" or "false");
         var specific = getValue(signal + "ENDPOINT");
         var endpoint = string.IsNullOrEmpty(specific) ? getValue(Prefix + "ENDPOINT") : specific;
-        if (Mode != "none" && enabled == "true" && !string.IsNullOrEmpty(endpoint))
+        if (Mode != "none" && enabled == "true" && endpoint is not null && endpoint.Length > 0)
         {
             if (endpoint.IndexOf("://", StringComparison.Ordinal) < 0)
             {
@@ -33,7 +33,7 @@ internal sealed class SecurityExportSettings
             }
 
             Require(Uri.TryCreate(endpoint, UriKind.Absolute, out var address)
-                && address.Scheme is "http" or "https" && !string.IsNullOrEmpty(address.Host)
+                && address is not null && address.Scheme is "http" or "https" && !string.IsNullOrEmpty(address.Host)
                 && address.UserInfo.Length == 0 && address.Query.Length == 0 && address.Fragment.Length == 0
                 && (Mode != "grpc" || address.AbsolutePath == "/"));
             Endpoint = new Uri(Mode == "http" && string.IsNullOrEmpty(specific)

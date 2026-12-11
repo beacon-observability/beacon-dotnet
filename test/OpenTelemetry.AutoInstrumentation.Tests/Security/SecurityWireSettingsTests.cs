@@ -59,6 +59,7 @@ public class SecurityWireSettingsTests
     [InlineData("ENDPOINT", "http://user:password@localhost")]
     [InlineData("ENDPOINT", "http://localhost?token=secret")]
     [InlineData("ENDPOINT", "ftp://localhost")]
+    [InlineData("ENDPOINT", "http://")]
     [InlineData("TIMEOUT_MS", "0")]
     [InlineData("RETRY_MAX_ATTEMPTS", "-1")]
     [InlineData("COMPRESSION", "invalid")]

@@ -125,7 +125,11 @@ internal sealed class SecurityExporter : IDisposable
 
     public void Dispose() => CloseAsync().GetAwaiter().GetResult();
 
+#if NETFRAMEWORK
+    private static SecurityHttpTransport CreateTransport(SecurityExportSettings settings)
+#else
     private static ISecurityWireTransport CreateTransport(SecurityExportSettings settings)
+#endif
     {
         if (settings.Mode == "grpc")
         {

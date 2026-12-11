@@ -41,7 +41,7 @@ the state adapter is test infrastructure and is not shipped as receiver storage.
 | 17 | Shutdown and ownership | Passed: shared close deadline, cancellation, accepted versus abandoned accounting once, owned transport cleanup; application providers are left to their existing lifecycle. |
 | 18 | Self-instrumentation and request state | Passed: worker AsyncLocal/Activity isolation, I/O suppression and native concurrent request assertions. No Security exporter spans among the four recorded application spans in the live probe. |
 | 19 | Receiver state scenarios | Passed: all 10 scenarios, .NET encoded requests and inventory comparison after every step. |
-| 20 | Current runtime / Framework gates | Passed for .NET 10/11 on Linux x64. Framework build blocked at restore on both baseline and candidate; Windows/native/AppDomain support is not certified. |
+| 20 | Current runtime / Framework gates | Passed for .NET 10/11 on Linux x64. Framework cross-compilation now passes after the CI follow-up below; Windows/native/AppDomain runtime support is not certified. |
 | 21 | Build, deployment and platform checks | Local BuildTracer, analyzers, core/integration tests, ZIP and managed NuGet packing pass. Full cross-platform NuGet deployment and Windows/macOS/other architectures require CI; CI was not awaited. |
 | 22 | Size, hot path, startup and backlog | Narrow local comparison below; bounded backlog tests pass. Not a production load/SLO or sustained-RSS certification. |
 | 23 | DataKit and searchable center | DataKit ACK and successful forward counters confirmed. Center lookup remains empty; this acceptance item is open. Exact IDs/window and credential-free evidence are in the linked owl report. |
@@ -151,12 +151,10 @@ RSS.
 
 ## Open gates
 
-- Framework restore hits NU1903 for existing transitive System.Text.Json 10.0.0,
-  advisories GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89. This was reproduced on
-  unchanged bcbc5fb8. Audit was not disabled; the unrelated dependency repair
-and
-  Windows runtime acceptance remain separate work. Framework gRPC/custom PEM TLS
-  remain explicitly disabled even after that repair.
+- Framework restore originally hit NU1903 for transitive System.Text.Json
+  10.0.0, reproduced on unchanged bcbc5fb8. The CI follow-up below repairs that
+  dependency and passes net462 cross-compilation. Actual Windows runtime/hook
+  acceptance remains separate; gRPC/custom PEM TLS remain disabled on Framework.
 - Linux tests do not certify Windows/macOS/ARM, Framework hook/AppDomain
   behavior,
   AOT, or complete NuGet self-contained/framework-dependent deployment matrices.
@@ -164,3 +162,35 @@ and
   acceptance. See [live center evidence](../../owl-reports/dotnet-wire-v1.md).
 - CI results will be available on the PR; this task does not wait for them or
   merge.
+
+## CI repair follow-up (2026-12-11)
+
+Run 48743948266 failed before tests: Linux compiled CustomSdk with a vulnerable
+System.Text.Json 11.0.0 dependency; Windows Bootstrapper restore reached the
+Framework runtime dependency on 10.0.0. Both original restore failures were
+reproduced locally. The official advisories GHSA-jhxf-6qff-p2jg and
+GHSA-mr7c-36pq-2g89 identify 11.0.1 as the first safe 11.x version.
+
+The shared central version now pins 11.0.1, with explicit references on the
+Framework runtime and Hosting/SignalR-based test applications. The generated Framework
+distribution list is refreshed for the required AsyncInterfaces, Pipelines and
+Encodings.Web 11.0.1 companions. CI SDKs are 10.0.405 / 11.0.101, which carry
+patched runtime versions 10.0.16 / 11.0.1. NuGet audit stays enabled at all levels.
+
+The follow-up also fixes Framework compiler diagnostics in endpoint null checks
+and the HTTP-only factory return type. Invalid URL coverage includes an empty
+HTTP authority. Local net462 cross-compilation passes with zero warnings/errors;
+this does not establish actual Windows execution or new Framework transport
+support.
+
+The original Linux CI command now passes locally, including its complete
+application-version compilation stage and all 1197 .NET 10 core tests. The
+.NET 11 core suite passes 1199 tests
+with the same two existing FrameworkDistroTests skips; its Security subset
+passes 219 tests. Protobuf regeneration, contract digests and native/managed
+version alignment checks pass. Windows execution remains delegated to CI.
+
+The full matrix also exposes a CoreWCF dependency on
+Microsoft.Bcl.Cryptography 10.0.2 under
+GHSA-jhxf-6qff-p2jg. Its test application now explicitly uses the first safe
+10.x version, 10.0.16, while leaving unrelated package versions unchanged.

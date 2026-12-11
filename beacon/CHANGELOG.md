@@ -10,6 +10,10 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+- Fix Security CI restores by pinning patched JSON and cryptography packages,
+  updating the .NET 10/11 CI SDK patches, and correcting Framework-only
+  exporter compiler diagnostics.
+
 - Migrate experimental Security findings and SBOM to the dedicated pinned
   `beacon.security.v1` protobuf service, with independent HTTP/managed gRPC,
   bounded delivery, strict snapshot hashing and preserved local diagnostics.
