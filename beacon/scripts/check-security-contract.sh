@@ -30,7 +30,10 @@ jq -se '
   type == "object" and
   .repository == "https://github.com/beacon-observability/beacon-spec" and
   (.commit | type == "string" and test("^[0-9a-f]{40}$")) and
-  .output_profile == "beacon-security-log-body-v1" and
+  .output_profile == "beacon-security-proto-v1" and .wire_package == "beacon.security.v1" and
+  .protoc_version == "36.2" and .protobuf_runtime_version == "3.36.2" and
+  (.wire_inputs_sha256 | type == "object" and length >= 100) and
+  (.generated_sha256 | type == "object" and length == 4) and
   .target_schema_version == 2 and .fingerprint_version == 1 and
   (.siem_schema_sha256 | type == "string" and test("^[0-9a-f]{64}$")) and
   (.log_body_schema_sha256 | type == "string" and test("^[0-9a-f]{64}$")) and
@@ -53,6 +56,18 @@ hash_file() {
 jq -e '."$defs".inventory.properties.schema_version.const == 2 and ."$defs".finding.properties.schema_version.const == 2 and ."$defs".finding.properties.fingerprint_version.const == 1' "${schema}" >/dev/null || fail "Security schema version declarations do not match the runtime"
 [[ "$(hash_file "${body_schema}")" == "$(jq -r '.log_body_schema_sha256' "${lock}")" ]] || fail "Security log Body schema digest does not match the lock"
 [[ "$(hash_file "${siem}")" == "$(jq -r '.siem_schema_sha256' "${lock}")" ]] || fail "Security SIEM reference schema digest does not match the lock"
+# Validate every vendored schema/vector/document. Paths are relative to this contract directory.
+while IFS=$'\t' read -r path expected; do
+  [[ "${path}" == wire-spec/* && "${path}" != *..* && -f "${contract_directory}/${path}" ]] || fail "missing or invalid wire input path"
+  [[ "$(hash_file "${contract_directory}/${path}")" == "${expected}" ]] || fail "Security wire input digest mismatch: ${path}"
+done < <(jq -r '.wire_inputs_sha256 | to_entries[] | [.key, .value] | @tsv' "${lock}")
+
+while IFS=$'\t' read -r path expected; do
+  [[ "${path}" == *.g.cs && "${path}" != */* && "${path}" != *..* ]] || fail "invalid generated binding path"
+  generated="${repository_root}/src/OpenTelemetry.AutoInstrumentation/Security/Wire/Generated/${path}"
+  [[ -f "${generated}" && "$(hash_file "${generated}")" == "${expected}" ]] || fail "generated Security binding digest mismatch"
+done < <(jq -r '.generated_sha256 | to_entries[] | [.key, .value] | @tsv' "${lock}")
+
 # The normative vectors deliberately contain unpaired UTF-16 surrogates, which
 # jq rejects. Preserve their bytes here; managed conformance tests interpret them.
 
@@ -63,6 +78,10 @@ jq -c '{
   schemaVersion: .target_schema_version,
   fingerprintVersion: .fingerprint_version,
   outputProfile: .output_profile,
+  wirePackage: .wire_package,
+  localSchemaVersion: .target_schema_version,
+  protocVersion: .protoc_version,
+  protobufRuntimeVersion: .protobuf_runtime_version,
   spec: {
     repository: .repository,
     commit: .commit,

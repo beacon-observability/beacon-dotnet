@@ -3,7 +3,8 @@
 ## Beacon Security (in development)
 
 `BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED` defaults to `false`. Set it to
-`true` to include findings classified as `no_evidence` in OTLP and local output.
+`true` to include findings classified as `no_evidence` in dedicated protobuf
+and local output.
 Findings classified as `unknown` or `suspected` remain eligible by default.
 
 Beacon-specific Security settings and current implementation limits are described
@@ -26,6 +27,14 @@ Local Security diagnostics additionally require
 `BEACON_SECURITY_OUTPUT` selects the snapshot root and
 `BEACON_SECURITY_EVIDENCE_FILE` optionally selects a bounded JSONL finding file;
 paths alone do not enable local output. See the guide for defaults and budgets.
+
+Remote Security output defaults to `BEACON_SECURITY_EXPORTER_MODE=none`.
+Set mode `http` or `grpc` and `BEACON_SECURITY_EXPORTER_ENDPOINT` for the dedicated
+protobuf receiver. HTTP appends `/v1/security/findings` and
+`/v1/security/sbom/snapshots` to the base endpoint. Security is independent of
+`OTEL_LOGS_EXPORTER` and works with automatic Logs disabled. The
+[complete settings table](../beacon/security/WIRE-PROTOCOL.md#configuration)
+covers per-signal overrides, auth, TLS/mTLS, compression, budgets and queue limits.
 
 ## Configuration methods
 
@@ -668,7 +677,9 @@ instead.
 ### Beacon Security evidence export
 
 `BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED` is a boolean, default `false`.
-It includes findings classified as `no_evidence` in OTel Logs and diagnostic JSONL.
+It includes findings classified as `no_evidence` in Security protobuf and
+diagnostic JSONL.
 Unknown and suspected findings remain eligible; inventories are unaffected.
-Security remains disabled by default. See [Security output](../beacon/security/README.md#siem-output-migration)
-for the compact Body migration and native log metadata requirements.
+Security remains disabled by default.
+See [Security wire configuration](../beacon/security/WIRE-PROTOCOL.md)
+for canonical exporter settings, runtime gates and migration.

@@ -5,24 +5,6 @@ namespace OpenTelemetry.AutoInstrumentation.Security;
 
 internal static class SecurityFindingExport
 {
-    private static readonly Lazy<SecurityLogEmitter?> Emitter = new(() =>
-    {
-        if (!Instrumentation.GeneralSettings.Value.SetupSdk || !Instrumentation.LogSettings.Value.LogsEnabled)
-        {
-            return null;
-        }
-
-        try
-        {
-            var provider = Instrumentation.LoggerProvider;
-            return provider is null ? null : new SecurityLogEmitter(provider);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    });
-
     public static bool ShouldExport(RequestFindings.EvidenceStatus status, bool includeNoEvidence) => includeNoEvidence || status != RequestFindings.EvidenceStatus.NoEvidence;
 
     public static void Complete(SecurityRequestContext scope, Exception? exception = null)
@@ -50,32 +32,47 @@ internal static class SecurityFindingExport
 
         try
         {
-            var emitter = Emitter.Value;
+            var exporter = Instrumentation.SecurityRemoteExporter;
             var localOutput = Instrumentation.LocalSecurityOutput;
-            if (emitter is null && localOutput is null)
+            if (exporter?.FindingsEnabled != true && localOutput is null)
             {
                 return;
             }
 
             foreach (var observation in observations)
             {
-                if (!ShouldExport(observation.Evidence.Status, SecurityRuntime.ReadBoolean(Environment.GetEnvironmentVariable, "BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED", false)))
+                if (!ShouldExport(observation.Evidence?.Status ?? RequestFindings.EvidenceStatus.Unknown, SecurityRuntime.ReadBoolean(Environment.GetEnvironmentVariable, "BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED", false)))
                 {
                     continue;
                 }
 
-                var json = FindingEvent.Encode(observation, complete, request: request);
-                if (json is not null)
+                // Local diagnostic encoding and wire projection have separate failure budgets.
+                try
                 {
-                    localOutput?.PublishFinding(json);
-                    try
+                    if (localOutput is not null)
                     {
-                        emitter?.EmitFinding(json, observation.Trace);
+                        var json = FindingEvent.Encode(observation, complete, request: request);
+                        if (json is not null)
+                        {
+                            localOutput.PublishFinding(json);
+                        }
                     }
-                    catch (Exception)
+                }
+                catch (Exception)
+                {
+                    // A local diagnostic failure must not suppress remote delivery.
+                }
+
+                try
+                {
+                    if (exporter?.FindingsEnabled == true)
                     {
-                        // A transport failure must not suppress later local snapshots.
+                        exporter.EmitFinding(SecurityWireMapper.Finding(observation, complete, request));
                     }
+                }
+                catch (Exception)
+                {
+                    // A wire failure must not suppress later local snapshots.
                 }
             }
         }

@@ -17,16 +17,26 @@ internal sealed class SecurityRuntime : IDisposable
     private readonly Task _worker;
     private bool _disposed;
 
-    internal SecurityRuntime(Action<string> emit, int refreshSeconds, Func<RuntimeInventory.Dependency[]> collect, Action<string[]>? snapshot = null, int resendSeconds = 1800)
+    internal SecurityRuntime(Action<string> emit, int refreshSeconds, Func<RuntimeInventory.Dependency[]> collect, Action<string[]>? snapshot = null, int resendSeconds = 1800, Func<RuntimeInventory.Dependency[], DateTime, DateTime?, long?, bool>? publishWire = null)
     {
         var token = _cancellation.Token;
         _worker = Task.Run(async () =>
         {
             try
             {
-                using var process = Process.GetCurrentProcess();
-                var startedAt = process.StartTime.ToUniversalTime();
-                var baselineUptime = Math.Max(0, (long)(DateTime.UtcNow - startedAt).TotalMilliseconds);
+                DateTime? startedAt = null;
+                long? baselineUptime = null;
+                try
+                {
+                    using var process = Process.GetCurrentProcess();
+                    startedAt = process.StartTime.ToUniversalTime();
+                    baselineUptime = Math.Max(0, (long)(DateTime.UtcNow - startedAt.Value).TotalMilliseconds);
+                }
+                catch (Exception)
+                {
+                    // Process timing is optional on the dedicated wire, never invent a start time.
+                }
+
                 var stopwatch = Stopwatch.StartNew();
                 var instanceId = SecurityIdentity.InstanceId;
                 var previousObservedAt = DateTime.MinValue;
@@ -54,7 +64,6 @@ internal sealed class SecurityRuntime : IDisposable
 
                         if (publish || snapshot is not null)
                         {
-                            var records = RuntimeInventory.Encode(dependencies, instanceId, observedAt, startedAt, uptime, 65536);
                             lock (_gate)
                             {
                                 if (_disposed)
@@ -64,7 +73,11 @@ internal sealed class SecurityRuntime : IDisposable
 
                                 try
                                 {
-                                    snapshot?.Invoke(records);
+                                    if (snapshot is not null && startedAt.HasValue && uptime.HasValue)
+                                    {
+                                        var localRecords = RuntimeInventory.Encode(dependencies, instanceId, observedAt, startedAt.Value, uptime.Value, 65536);
+                                        snapshot(localRecords);
+                                    }
                                 }
                                 catch (Exception exception)
                                 {
@@ -74,14 +87,26 @@ internal sealed class SecurityRuntime : IDisposable
                                 if (publish)
                                 {
                                     retryPublication = true;
-                                    foreach (var record in records)
+                                    var accepted = true;
+                                    if (publishWire is not null)
                                     {
-                                        emit(record);
+                                        accepted = publishWire(dependencies, observedAt, startedAt, uptime);
+                                    }
+                                    else
+                                    {
+                                        var records = RuntimeInventory.Encode(dependencies, instanceId, observedAt, startedAt ?? throw new InvalidOperationException("Process timing unavailable."), uptime ?? 0, 65536);
+                                        foreach (var record in records)
+                                        {
+                                            emit(record);
+                                        }
                                     }
 
-                                    lastAccepted = dependencies;
-                                    lastPublishedAt = collectionTime;
-                                    retryPublication = false;
+                                    if (accepted)
+                                    {
+                                        lastAccepted = dependencies;
+                                        lastPublishedAt = collectionTime;
+                                        retryPublication = false;
+                                    }
                                 }
                             }
                         }
@@ -128,7 +153,7 @@ internal sealed class SecurityRuntime : IDisposable
         return ReadPositiveSeconds(getValue("BEACON_SECURITY_SBOM_REFRESH_SECONDS"), 300);
     }
 
-    public static SecurityRuntime? TryStart(SecurityLocalOutput? localOutput = null)
+    public static SecurityRuntime? TryStart(SecurityLocalOutput? localOutput = null, SecurityExporter? exporter = null)
     {
         try
         {
@@ -137,31 +162,18 @@ internal sealed class SecurityRuntime : IDisposable
                 return null;
             }
 
-            SecurityLogEmitter? emitter = null;
-            try
-            {
-                var provider = Instrumentation.LoggerProvider;
-                if (provider is not null)
-                {
-                    emitter = new SecurityLogEmitter(provider);
-                }
-            }
-            catch (Exception exception)
-            {
-                Logger.Error(exception, "Beacon Security OTEL Logs initialization failed.");
-            }
-
-            if (emitter is null && localOutput is null)
+            if (exporter?.SbomEnabled != true && localOutput is null)
             {
                 return null;
             }
 
             return new SecurityRuntime(
-                record => emitter?.EmitInventory(record),
+                _ => { },
                 ReadRefreshSeconds(Environment.GetEnvironmentVariable),
                 () => RuntimeInventory.Collect(AppDomain.CurrentDomain.GetAssemblies(), 4096),
                 localOutput is null ? null : records => localOutput.PublishInventory(records),
-                ReadResendSeconds(Environment.GetEnvironmentVariable));
+                ReadResendSeconds(Environment.GetEnvironmentVariable),
+                (dependencies, observedAt, startedAt, uptime) => exporter?.EmitInventory(dependencies, SecurityIdentity.InstanceId, observedAt, startedAt, uptime) ?? true);
         }
         catch (Exception exception)
         {

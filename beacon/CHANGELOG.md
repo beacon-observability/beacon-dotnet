@@ -10,6 +10,12 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+- Migrate experimental Security findings and SBOM to the dedicated pinned
+  `beacon.security.v1` protobuf service, with independent HTTP/managed gRPC,
+  bounded delivery, strict snapshot hashing and preserved local diagnostics.
+  Remote export now requires explicit Security mode/endpoint configuration;
+  Security no longer emits OTLP Logs. See the Security wire migration guide.
+
 - Add an opt-in RPM and ZIP build for the CentOS 7.9 x86_64 native profiler.
   See the [native profiler compatibility scope](../packaging/linux/centos7.md).
 
