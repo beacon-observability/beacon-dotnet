@@ -1,6 +1,6 @@
 # Security wire candidate validation
 
-<!-- cspell:words protoc oneofs GHSA jhxf -->
+<!-- cspell:words protoc oneofs GHSA jhxf Pkcs -->
 
 ## Scope and immutable inputs
 
@@ -194,3 +194,31 @@ The full matrix also exposes a CoreWCF dependency on
 Microsoft.Bcl.Cryptography 10.0.2 under
 GHSA-jhxf-6qff-p2jg. Its test application now explicitly uses the first safe
 10.x version, 10.0.16, while leaving unrelated package versions unchanged.
+
+## Windows restore follow-up (2026-12-11)
+
+Run 48750324091 passes Linux, macOS Security and CentOS 7 native checks.
+Windows restore reaches a further dependency gap in IntegrationTests:
+System.Security.Cryptography.Pkcs 11.0.0 requests Microsoft.Bcl.Cryptography
+11.0.0 for net462. The 10.x constraint used by the CoreWCF application does
+not override that unreferenced 11.x dependency.
+
+The original Windows-conditioned IntegrationTests restore fails locally with
+NU1903 before the fix. IntegrationTests and NuGetPackagesTests now explicitly
+reference the first safe Framework patch, 11.0.1, through a target-specific
+central version. Their modern net10.0/net11.0 dependency graphs remain on the
+existing 9.0.21 package; CoreWCF retains its safe 10.0.16 constraint.
+The SQL Client fixture uses the same Framework PKCS chain and receives the
+same explicit safe cryptography reference. Both Windows-conditioned restores
+and both test-project net462 cross-compilations pass after the fix. Full
+Windows execution and MSI validation remain CI gates.
+NuGet audit and warnings-as-errors remain enabled.
+
+The Windows-conditioned full restore additionally identifies Azure and Elasticsearch
+Framework dependencies on vulnerable System.Text.Json 10.0.3 / 10.0.0. Both
+fixtures now reference the existing shared safe JSON version on Framework only.
+
+With these fixes, the repository Restore target passes locally using Windows
+TFM conditions, and the .NET 10 core suite still passes all 1197 tests. The
+restore check runs on Linux: actual Windows-only legacy tooling, native builds
+and MSI execution remain covered by the remote Windows jobs.

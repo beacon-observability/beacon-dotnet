@@ -30,6 +30,9 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Changed
 
+- Fix Windows Framework integration and NuGet test restores by constraining
+  their PKCS cryptography dependency to the safe 11.0.1 patch.
+
 - Fix Security CI restores by pinning patched JSON and cryptography packages,
   updating the .NET 10/11 CI SDK patches, and correcting Framework-only
   exporter compiler diagnostics.
