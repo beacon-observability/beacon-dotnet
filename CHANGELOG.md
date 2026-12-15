@@ -30,6 +30,9 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Changed
 
+- Split oversized Security finding batches on explicit grpc-go and ASP.NET Core
+  receive limits. Honor gateway `Retry-After` in gRPC mode within the retry budget.
+
 - Fix Windows Framework integration and NuGet test restores by constraining
   their PKCS cryptography dependency to the safe 11.0.1 patch.
 

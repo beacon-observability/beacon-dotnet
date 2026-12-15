@@ -204,6 +204,12 @@ internal sealed class SecurityHttpTransport : ISecurityWireTransport
 #endif
     }
 
+    internal static long RetryAfter(RetryConditionHeaderValue? value)
+    {
+        var milliseconds = value?.Delta?.TotalMilliseconds ?? (value?.Date - DateTimeOffset.UtcNow)?.TotalMilliseconds ?? 0;
+        return (long)Math.Max(0, Math.Min(int.MaxValue, milliseconds));
+    }
+
     private static async Task<byte[]> ReadBoundedAsync(Stream input, CancellationToken cancellationToken)
     {
         using var output = new MemoryStream();
@@ -228,11 +234,5 @@ internal sealed class SecurityHttpTransport : ISecurityWireTransport
         }
 
         return output.ToArray();
-    }
-
-    private static long RetryAfter(RetryConditionHeaderValue? value)
-    {
-        var milliseconds = value?.Delta?.TotalMilliseconds ?? (value?.Date - DateTimeOffset.UtcNow)?.TotalMilliseconds ?? 0;
-        return (long)Math.Max(0, Math.Min(int.MaxValue, milliseconds));
     }
 }

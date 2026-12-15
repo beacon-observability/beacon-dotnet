@@ -214,24 +214,43 @@ public class SecurityWireTransportTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GrpcQuotaBacksOffButExplicitSizeFailureSplits(bool sizeFailure)
+    [InlineData("quota_exceeded", false)]
+    [InlineData("quota exceeded: received message larger than max (200 vs. 100)", false)]
+    [InlineData("gRPC message exceeds maximum size 100: 200", true)]
+    [InlineData("grpc: received message larger than max (200 vs. 100)", true)]
+    [InlineData("grpc: received message larger than max length allowed on current machine (200 vs. 100)", true)]
+    [InlineData("grpc: message after decompression larger than max (200 vs. 100)", true)]
+    [InlineData("grpc: received message after decompression larger than max (200 vs. 100)", true)]
+    [InlineData("grpc: received message after decompression larger than max 100", true)]
+    [InlineData("Received message exceeds the maximum configured message size.", true)]
+    public async Task GrpcQuotaBacksOffButExplicitSizeFailureSplits(string detail, bool sizeFailure)
     {
         var server = await SecurityWireTestServer.StartAsync(true).ConfigureAwait(true);
         await using var serverLifetime = server.ConfigureAwait(true);
         var seen = 0;
-        server.Respond = async (_, context) =>
+        server.Respond = async (received, context) =>
         {
-            var first = Interlocked.Increment(ref seen) == 1;
+            var reject = sizeFailure
+                ? ((ExportFindingsRequest)received.Message).Findings.Count > 1
+                : Interlocked.Increment(ref seen) == 1;
+            if (reject && sizeFailure)
+            {
+                // A receiver can reject the request with a trailers-only response.
+                context.Response.ContentType = "application/grpc";
+                context.Response.Headers["grpc-status"] = "8";
+                context.Response.Headers["grpc-message"] = Uri.EscapeDataString(detail);
+                return;
+            }
+
             await SecurityWireTestServer.ReplyAsync(
                 context,
                 true,
-                grpcStatus: first ? 8 : 0,
-                grpcMessage: first ? sizeFailure ? "gRPC message exceeds maximum size 100: 200" : "quota_exceeded" : null).ConfigureAwait(true);
+                grpcStatus: reject ? 8 : 0,
+                grpcMessage: reject ? detail : null).ConfigureAwait(true);
         };
         var config = Settings(server, true);
         config["BEACON_SECURITY_EXPORTER_BATCH_MAX_EVENTS"] = "2";
+        config["BEACON_SECURITY_EXPORTER_BATCH_FLUSH_INTERVAL_MS"] = "5000";
         using var exporter = new SecurityExporter(Context(), config.GetValueOrDefault);
         exporter.EmitFinding(Finding("a"));
         exporter.EmitFinding(Finding("b"));
@@ -242,12 +261,42 @@ public class SecurityWireTransportTests
         Assert.Equal(2, firstRequest.Findings.Count);
         if (sizeFailure)
         {
-            Assert.All(server.Requests.Skip(1), request => Assert.Single(((ExportFindingsRequest)request.Message).Findings));
+            Assert.Equal(firstRequest.Findings, server.Requests.Skip(1).Select(request => Assert.Single(((ExportFindingsRequest)request.Message).Findings)));
         }
         else
         {
             Assert.Equal(firstRequest, server.Requests[1].Message);
         }
+    }
+
+    [Fact]
+    public async Task GrpcLocalResponseLimitDoesNotSplitTheRequest()
+    {
+        var server = await SecurityWireTestServer.StartAsync(grpc: true).ConfigureAwait(true);
+        await using var serverLifetime = server.ConfigureAwait(true);
+        server.Respond = async (_, context) =>
+        {
+            if (server.Requests.Count == 1)
+            {
+                context.Response.ContentType = "application/grpc";
+                var frame = new byte[5];
+                System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(frame.AsSpan(1), 1048577);
+                await context.Response.Body.WriteAsync(frame, context.RequestAborted).ConfigureAwait(true);
+                return;
+            }
+
+            await SecurityWireTestServer.ReplyAsync(context, grpc: true).ConfigureAwait(true);
+        };
+        var config = Settings(server, grpc: true);
+        config["BEACON_SECURITY_EXPORTER_BATCH_MAX_EVENTS"] = "2";
+        config["BEACON_SECURITY_EXPORTER_BATCH_FLUSH_INTERVAL_MS"] = "5000";
+        using var exporter = new SecurityExporter(Context(), config.GetValueOrDefault);
+        exporter.EmitFinding(Finding("a"));
+        exporter.EmitFinding(Finding("b"));
+        await exporter.CloseAsync().ConfigureAwait(true);
+        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal(server.Requests[0].Body, server.Requests[1].Body);
+        Assert.Equal(2, Count(exporter, "security.remote.accepted"));
     }
 
     [Theory]
@@ -351,19 +400,23 @@ public class SecurityWireTransportTests
     }
 
     [Theory]
-    [InlineData(429)]
-    [InlineData(503)]
-    public async Task ReceiverHintCannotExtendTheAbsoluteTotalBudget(int status)
+    [InlineData(429, false)]
+    [InlineData(503, false)]
+    [InlineData(429, true)]
+    [InlineData(503, true)]
+    public async Task ReceiverHintCannotExtendTheAbsoluteTotalBudget(int status, bool grpc)
     {
-        var server = await SecurityWireTestServer.StartAsync().ConfigureAwait(true);
+        var server = await SecurityWireTestServer.StartAsync(grpc).ConfigureAwait(true);
         await using var serverLifetime = server.ConfigureAwait(true);
         server.Respond = (_, context) =>
         {
             context.Response.StatusCode = status;
-            context.Response.Headers.RetryAfter = "2";
+            context.Response.Headers.RetryAfter = status == 503
+                ? DateTimeOffset.UtcNow.AddSeconds(5).ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                : "2";
             return Task.CompletedTask;
         };
-        var config = Settings(server);
+        var config = Settings(server, grpc);
         config["BEACON_SECURITY_EXPORTER_RETRY_MAX_ELAPSED_MS"] = "100";
         using var exporter = new SecurityExporter(Context(), config.GetValueOrDefault);
         var clock = Stopwatch.StartNew();
@@ -372,6 +425,34 @@ public class SecurityWireTransportTests
         Assert.Single(server.Requests);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1));
         Assert.Equal(1, Count(exporter, "security.remote.retry_exhausted"));
+    }
+
+    [Fact]
+    public async Task GrpcGatewayRetryAfterDelaysTheNextInventoryAttempt()
+    {
+        var server = await SecurityWireTestServer.StartAsync(grpc: true).ConfigureAwait(true);
+        await using var serverLifetime = server.ConfigureAwait(true);
+        var clock = new Stopwatch();
+        server.Respond = (_, context) =>
+        {
+            if (!clock.IsRunning)
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                context.Response.Headers.RetryAfter = "1";
+                clock.Start();
+                return Task.CompletedTask;
+            }
+
+            clock.Stop();
+            return SecurityWireTestServer.ReplyAsync(context, grpc: true);
+        };
+        using var exporter = new SecurityExporter(Context(), Settings(server, grpc: true).GetValueOrDefault);
+        Assert.True(exporter.EmitInventory([], "instance", DateTime.UtcNow, null, null));
+        await exporter.CloseAsync().ConfigureAwait(true);
+        Assert.Equal(2, server.Requests.Count);
+        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(950), $"Gateway retry after {clock.Elapsed}");
+        Assert.Equal(server.Requests[0].Body, server.Requests[1].Body);
+        Assert.Equal(1, Count(exporter, "sbom.remote.accepted"));
     }
 
     [Fact]
