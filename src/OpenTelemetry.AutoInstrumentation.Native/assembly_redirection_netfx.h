@@ -8,7 +8,7 @@
 #define ASSEMBLY_REDIRECTION_NETFX \
     { 462, { \
         { _W("Google.Protobuf"), {3, 36, 2, 0} }, \
-        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 0} }, \
+        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 1} }, \
         { _W("Microsoft.Extensions.Configuration"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Abstractions"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Binder"), {11, 0, 0, 0} }, \
@@ -87,7 +87,7 @@
         { _W("System.IO.FileSystem.Watcher"), {4, 0, 2, 0} }, \
         { _W("System.IO.IsolatedStorage"), {4, 0, 2, 0} }, \
         { _W("System.IO.MemoryMappedFiles"), {4, 0, 2, 0} }, \
-        { _W("System.IO.Pipelines"), {11, 0, 0, 0} }, \
+        { _W("System.IO.Pipelines"), {11, 0, 0, 1} }, \
         { _W("System.IO.Pipes"), {4, 0, 2, 0} }, \
         { _W("System.IO.UnmanagedMemoryStream"), {4, 0, 3, 0} }, \
         { _W("System.Linq"), {4, 1, 2, 0} }, \
@@ -136,8 +136,8 @@
         { _W("System.Security.SecureString"), {4, 1, 0, 0} }, \
         { _W("System.Text.Encoding"), {4, 0, 11, 0} }, \
         { _W("System.Text.Encoding.Extensions"), {4, 0, 11, 0} }, \
-        { _W("System.Text.Encodings.Web"), {11, 0, 0, 0} }, \
-        { _W("System.Text.Json"), {11, 0, 0, 0} }, \
+        { _W("System.Text.Encodings.Web"), {11, 0, 0, 1} }, \
+        { _W("System.Text.Json"), {11, 0, 0, 1} }, \
         { _W("System.Text.RegularExpressions"), {4, 1, 1, 0} }, \
         { _W("System.Threading"), {4, 0, 11, 0} }, \
         { _W("System.Threading.Overlapped"), {4, 1, 0, 0} }, \
@@ -157,7 +157,7 @@
     }}, \
     { 470, { \
         { _W("Google.Protobuf"), {3, 36, 2, 0} }, \
-        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 0} }, \
+        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 1} }, \
         { _W("Microsoft.Extensions.Configuration"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Abstractions"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Binder"), {11, 0, 0, 0} }, \
@@ -236,7 +236,7 @@
         { _W("System.IO.FileSystem.Watcher"), {4, 0, 2, 0} }, \
         { _W("System.IO.IsolatedStorage"), {4, 0, 2, 0} }, \
         { _W("System.IO.MemoryMappedFiles"), {4, 0, 2, 0} }, \
-        { _W("System.IO.Pipelines"), {11, 0, 0, 0} }, \
+        { _W("System.IO.Pipelines"), {11, 0, 0, 1} }, \
         { _W("System.IO.Pipes"), {4, 0, 2, 0} }, \
         { _W("System.IO.UnmanagedMemoryStream"), {4, 0, 3, 0} }, \
         { _W("System.Linq"), {4, 1, 2, 0} }, \
@@ -285,8 +285,8 @@
         { _W("System.Security.SecureString"), {4, 1, 0, 0} }, \
         { _W("System.Text.Encoding"), {4, 0, 11, 0} }, \
         { _W("System.Text.Encoding.Extensions"), {4, 0, 11, 0} }, \
-        { _W("System.Text.Encodings.Web"), {11, 0, 0, 0} }, \
-        { _W("System.Text.Json"), {11, 0, 0, 0} }, \
+        { _W("System.Text.Encodings.Web"), {11, 0, 0, 1} }, \
+        { _W("System.Text.Json"), {11, 0, 0, 1} }, \
         { _W("System.Text.RegularExpressions"), {4, 1, 1, 0} }, \
         { _W("System.Threading"), {4, 0, 11, 0} }, \
         { _W("System.Threading.Overlapped"), {4, 1, 0, 0} }, \
@@ -306,7 +306,7 @@
     }}, \
     { 471, { \
         { _W("Google.Protobuf"), {3, 36, 2, 0} }, \
-        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 0} }, \
+        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 1} }, \
         { _W("Microsoft.Extensions.Configuration"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Abstractions"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Binder"), {11, 0, 0, 0} }, \
@@ -355,7 +355,7 @@
         { _W("System.Diagnostics.Tracing"), {4, 2, 0, 0} }, \
         { _W("System.Globalization.Extensions"), {4, 1, 0, 0} }, \
         { _W("System.IO.Compression"), {4, 2, 0, 0} }, \
-        { _W("System.IO.Pipelines"), {11, 0, 0, 0} }, \
+        { _W("System.IO.Pipelines"), {11, 0, 0, 1} }, \
         { _W("System.Memory"), {4, 0, 5, 0} }, \
         { _W("System.Net.Http"), {4, 2, 0, 0} }, \
         { _W("System.Net.Sockets"), {4, 2, 0, 0} }, \
@@ -364,15 +364,15 @@
         { _W("System.Runtime.Serialization.Primitives"), {4, 2, 0, 0} }, \
         { _W("System.Security.Cryptography.Algorithms"), {4, 3, 0, 0} }, \
         { _W("System.Security.SecureString"), {4, 1, 0, 0} }, \
-        { _W("System.Text.Encodings.Web"), {11, 0, 0, 0} }, \
-        { _W("System.Text.Json"), {11, 0, 0, 0} }, \
+        { _W("System.Text.Encodings.Web"), {11, 0, 0, 1} }, \
+        { _W("System.Text.Json"), {11, 0, 0, 1} }, \
         { _W("System.Threading.Overlapped"), {4, 1, 0, 0} }, \
         { _W("System.Threading.Tasks.Extensions"), {4, 2, 4, 0} }, \
         { _W("System.Xml.XPath.XDocument"), {4, 1, 0, 0} }, \
     }}, \
     { 472, { \
         { _W("Google.Protobuf"), {3, 36, 2, 0} }, \
-        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 0} }, \
+        { _W("Microsoft.Bcl.AsyncInterfaces"), {11, 0, 0, 1} }, \
         { _W("Microsoft.Extensions.Configuration"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Abstractions"), {11, 0, 0, 0} }, \
         { _W("Microsoft.Extensions.Configuration.Binder"), {11, 0, 0, 0} }, \
@@ -416,11 +416,11 @@
         { _W("OpenTracing"), {0, 12, 1, 0} }, \
         { _W("System.Buffers"), {4, 0, 5, 0} }, \
         { _W("System.Diagnostics.DiagnosticSource"), {11, 0, 0, 0} }, \
-        { _W("System.IO.Pipelines"), {11, 0, 0, 0} }, \
+        { _W("System.IO.Pipelines"), {11, 0, 0, 1} }, \
         { _W("System.Memory"), {4, 0, 5, 0} }, \
         { _W("System.Numerics.Vectors"), {4, 1, 6, 0} }, \
         { _W("System.Runtime.CompilerServices.Unsafe"), {6, 0, 3, 0} }, \
-        { _W("System.Text.Encodings.Web"), {11, 0, 0, 0} }, \
-        { _W("System.Text.Json"), {11, 0, 0, 0} }, \
+        { _W("System.Text.Encodings.Web"), {11, 0, 0, 1} }, \
+        { _W("System.Text.Json"), {11, 0, 0, 1} }, \
         { _W("System.Threading.Tasks.Extensions"), {4, 2, 4, 0} }, \
     }}
