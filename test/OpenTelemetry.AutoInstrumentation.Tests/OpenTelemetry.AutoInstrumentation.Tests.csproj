@@ -1,6 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
   <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Xunit.SkippableFact" />
     <PackageReference Include="log4net" />
@@ -16,6 +21,7 @@
   <ItemGroup>
     <None Include="..\..\beacon\security\examples\**\*.json" Link="Security\log-binding\examples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\beacon\security\spec\**\*.json" Link="Security\spec\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\beacon\security\wire-spec\test-vectors\**\*" Link="Security\wire-spec\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\beacon\security\fingerprint-v1.json" Link="Security\fingerprint-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Configurations\FileBased\Files\TestInstrumentationConfigurationFile.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

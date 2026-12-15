@@ -1,0 +1,99 @@
+{
+  "run": {
+    "service": "dotnet-wire-v1-20261211T080534Z",
+    "start_ms": 1796976334023,
+    "end_ms": 1796976335484,
+    "utc_start": "2026-12-11T08:05:34.023000+00:00",
+    "utc_end": "2026-12-11T08:05:35.484000+00:00",
+    "exit": 0,
+    "spec": "461017d278b84062f3c3f52d3668768b3f011072",
+    "build_sha256": "b55df32ea1b4998f97b5696cb9ef09183676bf4b30ebfaeb53f2e816493ace98",
+    "records": [
+      {
+        "path": "/v1/security/sbom/snapshots",
+        "status": 200,
+        "response_hex": "",
+        "bytes": 4285,
+        "decoded": "0.txt",
+        "event_ids": [
+          "ed57b218-53d9-468f-bf1c-18c5bd9bf888"
+        ],
+        "collection_ids": [
+          "64fa802e-c789-44bb-b589-82ad64df0027"
+        ],
+        "hashes": [
+          "4b8ba9afda042467810a43011174901017edd3eab4555348449a77348ae049ea"
+        ],
+        "trace_ids": [],
+        "span_ids": [],
+        "request_sha256": "a72217dc352bce3b6df36c2c98c71959ad62e2c6e18e8935210ee29c969304b5"
+      },
+      {
+        "path": "/v1/security/findings",
+        "status": 200,
+        "response_hex": "",
+        "bytes": 2110,
+        "decoded": "1.txt",
+        "event_ids": [
+          "b677691c-c311-41cf-b813-1e5707a1df51",
+          "620cb933-3847-449f-98e3-ffe729327dbf"
+        ],
+        "collection_ids": [],
+        "hashes": [],
+        "trace_ids": [
+          "8a8474e65b72e6ad0e5ec00f33843c3b",
+          "c2993d56ad89fa96c817fcf8f044f300"
+        ],
+        "span_ids": [
+          "b95f746777140103",
+          "0288af1171ffda33"
+        ],
+        "request_sha256": "ed9c59785736580a1b1a0778d3849b98ad8c4a2a58999efd60e8c0a81fb8ea59"
+      }
+    ]
+  },
+  "instance_id": "a49570c0-7e2f-49ca-8754-ffa9e621c253",
+  "expected_dependency_count": 72,
+  "independent_snapshot_hash_verified": "4b8ba9afda042467810a43011174901017edd3eab4555348449a77348ae049ea",
+  "endpoint_counters_before": {
+    "custom_object:OK": 1,
+    "custom_object:total": 1,
+    "security_logging:OK": 2,
+    "security_logging:total": 18,
+    "security_logging:unknown": 16,
+    "tracing:OK": 4,
+    "tracing:total": 4
+  },
+  "endpoint_counters_after": {
+    "custom_object:OK": 3,
+    "custom_object:total": 3,
+    "security_logging:OK": 6,
+    "security_logging:total": 22,
+    "security_logging:unknown": 16,
+    "tracing:OK": 12,
+    "tracing:total": 12
+  },
+  "endpoint_counter_delta": {
+    "custom_object:OK": 2,
+    "tracing:total": 8,
+    "security_logging:OK": 4,
+    "tracing:OK": 8,
+    "custom_object:total": 2,
+    "security_logging:total": 4,
+    "security_logging:unknown": 0
+  },
+  "direct_replay_response": [
+    {
+      "path": "/v1/security/sbom/snapshots",
+      "status": 200,
+      "content_type": "application/x-protobuf",
+      "response_hex": ""
+    },
+    {
+      "path": "/v1/security/findings",
+      "status": 200,
+      "content_type": "application/x-protobuf",
+      "response_hex": ""
+    }
+  ]
+}

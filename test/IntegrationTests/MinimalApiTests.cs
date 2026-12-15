@@ -24,7 +24,7 @@ public class MinimalApiTests : TestHelper
     [InlineData(true, true, true, false)]
     [InlineData(true, true, true, true)]
     [Trait("Category", "EndToEnd")]
-    public void SecurityLocalDiagnosticsRequireOptInAndDoNotControlOtlp(bool enabled, bool local, bool logs, bool brokenDirectory)
+    public void SecurityLocalDiagnosticsRequireOptInAndDoNotControlWire(bool enabled, bool local, bool logs, bool brokenDirectory)
     {
         var testRoot = Path.Combine(Path.GetTempPath(), "beacon-security-integration-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(testRoot);
@@ -37,8 +37,8 @@ public class MinimalApiTests : TestHelper
                 File.WriteAllText(output, "This file prevents creating a snapshot directory.");
             }
 
-            using var collector = new MockLogsCollector(Output);
-            SetExporter(collector);
+            using var collector = new MockSecurityCollector(Output);
+            SetSecurityExporter(collector);
             EnableBytecodeInstrumentation();
             SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:0");
             SetEnvironmentVariable("BEACON_TEST_SECURITY_HTTP", "true");
@@ -53,7 +53,7 @@ public class MinimalApiTests : TestHelper
             SetEnvironmentVariable("OTEL_DOTNET_AUTO_METRICS_ENABLED", "false");
             SetEnvironmentVariable("OTEL_DOTNET_AUTO_LOGS_INSTRUMENTATION_ENABLED", "false");
             SetEnvironmentVariable("OTEL_DOTNET_AUTO_LOGS_ENABLED", logs ? "true" : "false");
-            collector.ExpectCollected(records => ValidateSecurityFindings(records, enabled && logs, false) && (logs || records.Count == 0), "Local diagnostics must not change OTLP delivery.");
+            collector.ExpectCollected(records => ValidateSecurityFindings(records, enabled, false), "Local diagnostics must not change dedicated wire delivery.");
             RunTestApplication();
             collector.AssertCollected();
 
@@ -103,8 +103,8 @@ public class MinimalApiTests : TestHelper
     public void SecurityProcessInvocations(bool enabled, bool tracing, string mode)
     {
         Skip.IfNot(OperatingSystem.IsLinux() || OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), "This fixed executable fixture requires Linux, Windows or macOS.");
-        using var collector = new MockLogsCollector(Output);
-        SetExporter(collector);
+        using var collector = new MockSecurityCollector(Output);
+        SetSecurityExporter(collector);
         EnableBytecodeInstrumentation();
         SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:0");
         SetEnvironmentVariable("BEACON_TEST_SECURITY_HTTP", "true");
@@ -133,8 +133,8 @@ public class MinimalApiTests : TestHelper
     [Trait("Category", "EndToEnd")]
     public void SecurityHttpDestinations(bool enabled, bool tracing, string mode)
     {
-        using var collector = new MockLogsCollector(Output);
-        SetExporter(collector);
+        using var collector = new MockSecurityCollector(Output);
+        SetSecurityExporter(collector);
         EnableBytecodeInstrumentation();
         SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:0");
         SetEnvironmentVariable("BEACON_TEST_SECURITY_HTTP", "true");
@@ -162,9 +162,9 @@ public class MinimalApiTests : TestHelper
     [Trait("Category", "EndToEnd")]
     public void SecuritySqlTemplatesAndBoundParameters(bool enabled, bool tracing, bool parameterized, bool asynchronous)
     {
-        using var collector = new MockLogsCollector(Output);
+        using var collector = new MockSecurityCollector(Output);
         using var spans = tracing ? new MockSpansCollector(Output) : null;
-        SetExporter(collector);
+        SetSecurityExporter(collector);
         EnableBytecodeInstrumentation();
         SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:0");
         SetEnvironmentVariable("BEACON_TEST_SECURITY_HTTP", "true");
@@ -200,10 +200,10 @@ public class MinimalApiTests : TestHelper
     [InlineData(true, false)]
     [InlineData(true, true)]
     [Trait("Category", "EndToEnd")]
-    public void SecurityFileFindingsReachOtlpWithoutRequestValues(bool enabled, bool tracing)
+    public void SecurityFileFindingsReachWireWithoutRequestValues(bool enabled, bool tracing)
     {
-        using var collector = new MockLogsCollector(Output);
-        SetExporter(collector);
+        using var collector = new MockSecurityCollector(Output);
+        SetSecurityExporter(collector);
         EnableBytecodeInstrumentation();
         SetEnvironmentVariable("ASPNETCORE_URLS", "http://127.0.0.1:0");
         SetEnvironmentVariable("BEACON_TEST_SECURITY_HTTP", "true");
@@ -455,6 +455,15 @@ public class MinimalApiTests : TestHelper
     {
         var appLogCount = records.Count(lr => Convert.ToString(lr.Body, CultureInfo.InvariantCulture) == "{ \"stringValue\": \"Request received.\" }");
         return appLogCount == 1;
+    }
+
+    private void SetSecurityExporter(MockSecurityCollector collector)
+    {
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_MODE", "http");
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_ENDPOINT", $"http://localhost:{collector.Port}");
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_COMPRESSION", "none");
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_BATCH_FLUSH_INTERVAL_MS", "10");
+        SetEnvironmentVariable("OTEL_LOGS_EXPORTER", "none");
     }
 }
 #endif

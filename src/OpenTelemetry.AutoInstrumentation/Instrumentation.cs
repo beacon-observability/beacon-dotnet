@@ -14,6 +14,7 @@ using OpenTelemetry.AutoInstrumentation.Security;
 using OpenTelemetry.AutoInstrumentation.Util;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace OpenTelemetry.AutoInstrumentation;
@@ -37,11 +38,17 @@ internal static class Instrumentation
     private static TracerProvider? _tracerProvider;
     private static MeterProvider? _meterProvider;
     private static SecurityRuntime? _securityRuntime;
+    private static SecurityExporter? _securityExporter;
+
     private static SecurityLocalOutput? _securityLocalOutput;
 
     private static PluginManager? _pluginManager;
 
     internal static SecurityLocalOutput? LocalSecurityOutput => _securityLocalOutput;
+
+    internal static SecurityExporter? SecurityRemoteExporter => _securityExporter;
+
+    internal static Resource? SecurityResource { get; private set; }
 
     internal static LoggerProvider? LoggerProvider
     {
@@ -231,7 +238,21 @@ internal static class Instrumentation
         }
 
         _securityLocalOutput = GeneralSettings.Value.SetupSdk ? SecurityLocalOutput.TryStart(Environment.GetEnvironmentVariable) : null;
-        _securityRuntime = SecurityRuntime.TryStart(_securityLocalOutput);
+        if (GeneralSettings.Value.SetupSdk && SecurityRuntime.Enabled)
+        {
+            try
+            {
+                SecurityResource = _tracerProvider?.GetResource() ?? _meterProvider?.GetResource()
+                    ?? ResourceConfigurator.CreateResourceBuilder(ResourceSettings.Value).Build();
+                _securityExporter = new SecurityExporter(SecurityWireMapper.Context(SecurityResource), Environment.GetEnvironmentVariable);
+            }
+            catch (Exception)
+            {
+                Logger.Warning("Beacon Security remote exporter initialization failed; local diagnostics remain independent.");
+            }
+        }
+
+        _securityRuntime = SecurityRuntime.TryStart(_securityLocalOutput, _securityExporter);
 
         // Notify plugins all initialization is done
         _pluginManager.Initialized();
@@ -250,9 +271,8 @@ internal static class Instrumentation
         Logger.Debug($"InitializeLoggerProvider called. LogsEnabled={LogSettings.Value.LogsEnabled}, EnableLog4NetBridge={LogSettings.Value.EnableLog4NetBridge}, EnableNLogBridge={LogSettings.Value.EnableNLogBridge}");
         Logger.Debug($"EnabledInstrumentations: {string.Join(", ", LogSettings.Value.EnabledInstrumentations)}");
 
-        // Initialize the provider for enabled log bridges or the Security runtime.
+        // Security has an independent wire pipeline; only ordinary log bridges initialize Logs.
         var shouldInitialize = LogSettings.Value.LogsEnabled && (
-            (GeneralSettings.Value.SetupSdk && SecurityRuntime.Enabled) ||
             (LogSettings.Value.EnableLog4NetBridge && LogSettings.Value.EnabledInstrumentations.Contains(LogInstrumentation.Log4Net)) ||
             (LogSettings.Value.EnableNLogBridge && LogSettings.Value.EnabledInstrumentations.Contains(LogInstrumentation.NLog)));
 
@@ -467,6 +487,7 @@ internal static class Instrumentation
             OpAmpClientLoader.StopOpAmpClientIfRunning();
 
             _securityRuntime?.Dispose();
+            _securityExporter?.Dispose();
             _securityLocalOutput?.Dispose();
 
             LazyInstrumentationLoader?.Dispose();

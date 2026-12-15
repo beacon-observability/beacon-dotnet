@@ -1,0 +1,68 @@
+[
+  {
+    "namespace": "SL",
+    "request": {
+      "dql_namespace": "SL",
+      "query_text": "SL::*:(*) { service = \"dotnet-wire-v1-20261211T080534Z\" } LIMIT 20",
+      "start_time": 1796976274023,
+      "end_time": 1796976515484
+    },
+    "success": true,
+    "data_state": "empty",
+    "partial": false,
+    "sampling_required": false,
+    "sample": 1,
+    "is_running": false,
+    "page_info": {
+      "has_more": false
+    },
+    "coverage": "unknown",
+    "items_count": 0,
+    "warnings": [],
+    "trace_id": "6b1bafab00000000ec16724ae2c0020c"
+  },
+  {
+    "namespace": "CO",
+    "request": {
+      "dql_namespace": "CO",
+      "query_text": "CO::tracing_service:(*) LIMIT 200",
+      "start_time": 1796976274023,
+      "end_time": 1796976515484
+    },
+    "success": true,
+    "data_state": "empty",
+    "partial": false,
+    "sampling_required": false,
+    "sample": 1,
+    "is_running": false,
+    "page_info": {
+      "has_more": false
+    },
+    "coverage": "unknown",
+    "items_count": 0,
+    "warnings": [],
+    "trace_id": "6b1bafac0000000032f120743347e17b"
+  },
+  {
+    "namespace": "T",
+    "request": {
+      "dql_namespace": "T",
+      "query_text": "T::*:(*) { service = \"dotnet-wire-v1-20261211T080534Z\" } LIMIT 30",
+      "start_time": 1796976274023,
+      "end_time": 1796976515484
+    },
+    "success": true,
+    "data_state": "empty",
+    "partial": false,
+    "sampling_required": false,
+    "sample": 1,
+    "is_running": false,
+    "page_info": {
+      "has_more": false
+    },
+    "coverage": "unknown",
+    "items_count": 0,
+    "warnings": [],
+    "trace_id": "6b1bafac00000000fc0a10a82e47ef12"
+  }
+]

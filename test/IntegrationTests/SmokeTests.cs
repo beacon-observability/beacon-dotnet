@@ -35,11 +35,13 @@ public class SmokeTests : TestHelper
     [InlineData(true, "false", true)]
     [InlineData(true, null, false)]
     [Trait("Category", "EndToEnd")]
-    public void SecurityInventoryRefreshReachesOtlp(bool enabled, string? sbomEnabled, bool logsEnabled)
+    public void SecurityInventoryRefreshReachesWireWithoutLogs(bool enabled, string? sbomEnabled, bool logsEnabled)
     {
-        using var collector = new MockLogsCollector(Output);
-        SetExporter(collector);
-        var expected = enabled && sbomEnabled != "false" && logsEnabled;
+        using var collector = new MockSecurityCollector(Output);
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_MODE", "http");
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_ENDPOINT", $"http://127.0.0.1:{collector.Port}");
+        SetEnvironmentVariable("BEACON_SECURITY_EXPORTER_COMPRESSION", "none");
+        var expected = enabled && sbomEnabled != "false";
         SetEnvironmentVariable("BEACON_TEST_SECURITY_SBOM", expected ? "wait" : "exit");
         SetEnvironmentVariable("BEACON_SECURITY_ENABLED", enabled ? "true" : "false");
         SetEnvironmentVariable("BEACON_SECURITY_SBOM_ENABLED", sbomEnabled);
@@ -48,60 +50,38 @@ public class SmokeTests : TestHelper
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_TRACES_ENABLED", "false");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_METRICS_ENABLED", "false");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_LOGS_ENABLED", logsEnabled ? "true" : "false");
+        SetEnvironmentVariable("OTEL_LOGS_EXPORTER", "none");
         SetEnvironmentVariable("OTEL_DOTNET_AUTO_LOGS_INSTRUMENTATION_ENABLED", "false");
-        SetEnvironmentVariable("OTEL_BLRP_SCHEDULE_DELAY", "100");
         if (!expected)
         {
-            collector.ExpectCollected(records => records.Count == 0, "Disabled Security/SBOM/logs should emit no inventory.");
             RunTestApplication();
-            collector.AssertCollected();
+            Assert.Equal(0, collector.InventoryCount);
             return;
-        }
-
-        var rounds = new List<JObject>();
-        var eventTimes = new List<ulong>();
-        var eventIds = new List<string>();
-        for (var index = 0; index < 2; index++)
-        {
-            collector.Expect(
-                record =>
-                {
-                    if (!record.Attributes.Any(attribute => attribute.Key == "source" && attribute.Value.StringValue == "beacon_security_sbom"))
-                    {
-                        return false;
-                    }
-
-                    rounds.Add(JObject.Parse(record.Body.StringValue));
-                    eventTimes.Add(record.TimeUnixNano);
-                    eventIds.Add(Assert.Single(record.Attributes, attribute => attribute.Key == "event_id").Value.StringValue);
-                    Assert.InRange(record.TimeUnixNano, 1UL, (ulong)long.MaxValue);
-                    return true;
-                },
-                "A complete runtime inventory round should reach OTLP.");
         }
 
         using var process = StartTestApplication();
         using var helper = new ProcessHelper(process);
         try
         {
-            collector.AssertExpectations();
-            Assert.Equal(2, rounds.Count);
+            var rounds = collector.TakeInventories(2);
             foreach (var round in rounds)
             {
-                Assert.Equal(2, (int)round["schema_version"]!);
-                Assert.Equal("beacon.security.sbom.inventory", (string?)round["event_name"]);
-                Assert.True(Guid.TryParse((string?)round["instance_id"], out _));
-                Assert.Null(round["part_count"]);
-                Assert.NotEmpty((JArray)round["dependencies"]!);
+                var snapshot = round.Snapshot;
+                Assert.True(Guid.TryParse(snapshot.InstanceId, out _));
+                Assert.False(snapshot.HasPartCount);
+                Assert.NotEmpty(snapshot.Dependencies);
+                Assert.Equal("dotnet", round.Context.Producer.Language);
+                Assert.Equal(ServiceName, Assert.Single(round.Context.Resource.Attributes, pair => pair.Key == "service.name").Value.StringValue);
+                Assert.DoesNotContain(round.Context.Resource.Attributes, pair => pair.Key is "process.command_line" or "process.command_args");
             }
 
-            Assert.Equal((string?)rounds[0]["instance_id"], (string?)rounds[1]["instance_id"]);
-            Assert.Equal((string?)rounds[0]["started_at"], (string?)rounds[1]["started_at"]);
-            Assert.True(eventTimes[1] > eventTimes[0]);
-            Assert.NotEqual(eventIds[0], eventIds[1]);
-            Assert.All(rounds, round => Assert.Null(round["observed_at"]));
-            Assert.True((long)rounds[1]["uptime_ms"]! > (long)rounds[0]["uptime_ms"]!);
-            Assert.Contains(rounds[1]["dependencies"]!, dependency => (string?)dependency["name"] == ServiceName);
+            Assert.Equal(rounds[0].Snapshot.InstanceId, rounds[1].Snapshot.InstanceId);
+            Assert.Equal(rounds[0].Snapshot.StartedAtUnixNano, rounds[1].Snapshot.StartedAtUnixNano);
+            Assert.True(rounds[1].Snapshot.TimeUnixNano > rounds[0].Snapshot.TimeUnixNano);
+            Assert.NotEqual(rounds[0].Snapshot.EventId, rounds[1].Snapshot.EventId);
+            Assert.NotEqual(rounds[0].Snapshot.CollectionId, rounds[1].Snapshot.CollectionId);
+            Assert.True(rounds[1].Snapshot.UptimeMs > rounds[0].Snapshot.UptimeMs);
+            Assert.Contains(rounds[1].Snapshot.Dependencies, dependency => dependency.Name == ServiceName);
         }
         finally
         {

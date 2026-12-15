@@ -4,6 +4,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" VersionOverride="$(LibraryVersion)" />
     <!-- Override the vulnerable transitive dependency in older library versions. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
+    <PackageReference Include="System.Text.Json" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
   </ItemGroup>
 
   <ItemGroup>

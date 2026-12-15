@@ -8,6 +8,7 @@
     <PackageReference Include="CoreWCF.NetTcp" VersionOverride="$(LibraryVersion)" />
     <PackageReference Include="CoreWCF.Primitives" VersionOverride="$(LibraryVersion)" />
     <!-- Override vulnerable cryptography inherited from the older server versions. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
   </ItemGroup>

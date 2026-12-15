@@ -2,5 +2,6 @@
 
   <ItemGroup>
     <PackageReference Include="Azure.Storage.Blobs" VersionOverride="$(LibraryVersion)" />
+    <PackageReference Include="System.Text.Json" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
   </ItemGroup>
 </Project>

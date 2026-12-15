@@ -1,3 +1,6 @@
 node_modules
 packages
 lychee/out.md
+
+# Pinned normative documents are vendored verbatim.
+beacon/security/wire-spec

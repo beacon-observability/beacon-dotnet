@@ -2,6 +2,7 @@
   
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="System.Text.Json" />
     <PackageReference Include="MassTransit" VersionOverride="$(LibraryVersion)" />
   </ItemGroup>
   
