@@ -26,6 +26,18 @@ reset_fixture
 bash "${check}" --directory "${test_root}" | jq -e \
   '.schemaVersion == 2 and .fingerprintVersion == 1 and .enabledByDefault == false and .status == "experimental"' >/dev/null
 
+# Native Windows jq emits CRLF even when Git checked out the contracts with LF.
+(
+  jq() {
+    command jq "$@" | sed -e 's/\r$//' -e 's/$/\r/'
+  }
+  export -f jq
+  bash "${check}" --directory "${test_root}" | jq -e '.outputProfile == "beacon-security-proto-v1"' >/dev/null
+  printf '\r\n' >> "${test_root}/wire-spec/LICENSE"
+  expect_rejected "modified wire input with CRLF jq output"
+)
+reset_fixture
+
 printf '\n' >> "${test_root}/beacon-security-event-v2.schema.json"
 expect_rejected "modified schema"
 reset_fixture

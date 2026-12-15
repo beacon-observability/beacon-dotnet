@@ -51,22 +51,29 @@ hash_file() {
   fi
 }
 
-[[ "$(hash_file "${schema}")" == "$(jq -r '.event_schema_sha256' "${lock}")" ]] || fail "Security event schema digest does not match the lock"
-[[ "$(hash_file "${vectors}")" == "$(jq -r '.fingerprint_vectors_sha256' "${lock}")" ]] || fail "Security fingerprint vectors digest does not match the lock"
+# Normalize only the line endings emitted by native Windows jq. Hash the files as-is.
+lock_values() {
+  jq -r "$1" "${lock}" | sed 's/\r$//'
+}
+
+[[ "$(hash_file "${schema}")" == "$(lock_values '.event_schema_sha256')" ]] || fail "Security event schema digest does not match the lock"
+[[ "$(hash_file "${vectors}")" == "$(lock_values '.fingerprint_vectors_sha256')" ]] || fail "Security fingerprint vectors digest does not match the lock"
 jq -e '."$defs".inventory.properties.schema_version.const == 2 and ."$defs".finding.properties.schema_version.const == 2 and ."$defs".finding.properties.fingerprint_version.const == 1' "${schema}" >/dev/null || fail "Security schema version declarations do not match the runtime"
-[[ "$(hash_file "${body_schema}")" == "$(jq -r '.log_body_schema_sha256' "${lock}")" ]] || fail "Security log Body schema digest does not match the lock"
-[[ "$(hash_file "${siem}")" == "$(jq -r '.siem_schema_sha256' "${lock}")" ]] || fail "Security SIEM reference schema digest does not match the lock"
+[[ "$(hash_file "${body_schema}")" == "$(lock_values '.log_body_schema_sha256')" ]] || fail "Security log Body schema digest does not match the lock"
+[[ "$(hash_file "${siem}")" == "$(lock_values '.siem_schema_sha256')" ]] || fail "Security SIEM reference schema digest does not match the lock"
 # Validate every vendored schema/vector/document. Paths are relative to this contract directory.
+wire_inputs="$(lock_values '.wire_inputs_sha256 | to_entries[] | [.key, .value] | @tsv')"
 while IFS=$'\t' read -r path expected; do
   [[ "${path}" == wire-spec/* && "${path}" != *..* && -f "${contract_directory}/${path}" ]] || fail "missing or invalid wire input path"
   [[ "$(hash_file "${contract_directory}/${path}")" == "${expected}" ]] || fail "Security wire input digest mismatch: ${path}"
-done < <(jq -r '.wire_inputs_sha256 | to_entries[] | [.key, .value] | @tsv' "${lock}")
+done <<< "${wire_inputs}"
 
+bindings="$(lock_values '.generated_sha256 | to_entries[] | [.key, .value] | @tsv')"
 while IFS=$'\t' read -r path expected; do
   [[ "${path}" == *.g.cs && "${path}" != */* && "${path}" != *..* ]] || fail "invalid generated binding path"
   generated="${repository_root}/src/OpenTelemetry.AutoInstrumentation/Security/Wire/Generated/${path}"
   [[ -f "${generated}" && "$(hash_file "${generated}")" == "${expected}" ]] || fail "generated Security binding digest mismatch"
-done < <(jq -r '.generated_sha256 | to_entries[] | [.key, .value] | @tsv' "${lock}")
+done <<< "${bindings}"
 
 # The normative vectors deliberately contain unpaired UTF-16 surrogates, which
 # jq rejects. Preserve their bytes here; managed conformance tests interpret them.
