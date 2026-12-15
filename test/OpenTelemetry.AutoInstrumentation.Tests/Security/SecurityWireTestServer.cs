@@ -160,7 +160,7 @@ internal sealed class SecurityWireTestServer : IAsyncDisposable
             rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
             rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
             Root = rootRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-            Server = Issue("server", "1.3.6.1.5.5.7.3.1", true);
+            Server = SecurityHttpTransport.PrepareTlsCertificate(Issue("server", "1.3.6.1.5.5.7.3.1", true));
             Client = Issue("client", "1.3.6.1.5.5.7.3.2", false);
             File.WriteAllText(Path.Combine(Directory, "ca.pem"), Root.ExportCertificatePem());
             File.WriteAllText(Path.Combine(Directory, "client.pem"), Client.ExportCertificatePem());

@@ -92,6 +92,11 @@ Use header authentication, never URL credentials. gRPC endpoints have no path;
 HTTP signal overrides are already complete routes. An unset endpoint disables
 remote delivery; no `OTEL_EXPORTER_OTLP_*` or Logs fallback is used.
 
+On Windows, modern .NET imports the PEM client key into the current user's
+key store for the lifetime of the transport. The service account needs access
+to that store. The Agent clears the temporary import buffer and releases the
+key when it disposes the certificate.
+
 Example with a protocol-capable local receiver:
 
 ```sh

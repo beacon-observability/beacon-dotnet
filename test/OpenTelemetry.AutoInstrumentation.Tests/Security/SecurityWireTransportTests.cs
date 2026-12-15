@@ -350,6 +350,23 @@ public class SecurityWireTransportTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task CustomRootAuthenticatesTheServerWithoutAClientCertificate(bool grpc)
+    {
+        using var certificates = new SecurityWireTestServer.Certificates();
+        var server = await SecurityWireTestServer.StartAsync(grpc, certificates).ConfigureAwait(true);
+        await using var serverLifetime = server.ConfigureAwait(true);
+        var config = Settings(server, grpc);
+        config["BEACON_SECURITY_EXPORTER_TLS_CA_FILE"] = Path.Combine(certificates.Directory, "ca.pem");
+        using var exporter = new SecurityExporter(Context(), config.GetValueOrDefault);
+        Assert.True(exporter.EmitFinding(Finding("server-authentication")));
+        await exporter.CloseAsync().ConfigureAwait(true);
+        Assert.Single(server.Requests);
+        Assert.Equal(1, Count(exporter, "security.remote.accepted"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task InvalidPeerOrMissingMtlsCredentialsFailWithoutAcceptance(bool missingClient)
     {
         using var serverCertificates = new SecurityWireTestServer.Certificates();

@@ -30,6 +30,9 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Changed
 
+- Load Security mTLS client keys through the Windows user key store so HTTP
+  and gRPC can authenticate with PEM certificates on modern .NET.
+
 - Split oversized Security finding batches on explicit grpc-go and ASP.NET Core
   receive limits. Honor gateway `Retry-After` in gRPC mode within the retry budget.
 

@@ -157,7 +157,7 @@ internal sealed class SecurityHttpTransport : ISecurityWireTransport
         {
             if (settings.CertFile.Length != 0)
             {
-                var certificate = X509Certificate2.CreateFromPemFile(settings.CertFile, settings.KeyFile);
+                var certificate = PrepareTlsCertificate(X509Certificate2.CreateFromPemFile(settings.CertFile, settings.KeyFile));
                 certificates.Add(certificate);
                 handler.SslOptions.ClientCertificates = new X509CertificateCollection { certificate };
             }
@@ -203,6 +203,31 @@ internal sealed class SecurityHttpTransport : ISecurityWireTransport
         }
 #endif
     }
+
+#if !NETFRAMEWORK
+    // Takes ownership of the certificate. Schannel cannot use an ephemeral PEM key.
+    internal static X509Certificate2 PrepareTlsCertificate(X509Certificate2 certificate)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return certificate;
+        }
+
+        using (certificate)
+        {
+            var pkcs12 = certificate.Export(X509ContentType.Pkcs12);
+            try
+            {
+                // Omit PersistKeySet so disposal of the imported certificate releases the key.
+                return X509CertificateLoader.LoadPkcs12(pkcs12, password: null, X509KeyStorageFlags.UserKeySet);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(pkcs12);
+            }
+        }
+    }
+#endif
 
     internal static long RetryAfter(RetryConditionHeaderValue? value)
     {
