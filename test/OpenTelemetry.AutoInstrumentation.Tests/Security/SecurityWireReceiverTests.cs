@@ -59,6 +59,25 @@ public class SecurityWireReceiverTests
 
     // A component test adapter only. It interprets actual messages and keeps assembly state;
     // it is not shipped as a receiver or used to fabricate backend acceptance evidence.
+    internal static void VerifyResponse(string name, IMessage message)
+    {
+        var rejected = new Receiver().Accept(message);
+        var expected = new PartialSuccess();
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, name, "response.json")));
+        if (document.RootElement.TryGetProperty("partial_success", out var partial))
+        {
+            expected = PartialSuccess.Parser.ParseJson(partial.GetRawText());
+        }
+
+        Assert.Equal((uint)rejected.Length, expected.RejectedEvents);
+        Assert.Equal(expected.Rejected.Select(row => row.EventId), rejected);
+        Assert.All(expected.Rejected, row =>
+        {
+            Assert.Equal("invalid_event", row.Code);
+            Assert.False(row.Retryable);
+        });
+    }
+
     private sealed class Receiver
     {
         private readonly Dictionary<(string Instance, string Collection), SortedDictionary<uint, SbomSnapshot>> _collections = new();

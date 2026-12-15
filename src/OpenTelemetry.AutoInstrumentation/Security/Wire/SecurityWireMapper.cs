@@ -3,6 +3,7 @@
 
 using System.Collections;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Beacon.Security.V1;
 using Google.Protobuf;
 using SdkResource = OpenTelemetry.Resources.Resource;
@@ -13,6 +14,10 @@ namespace OpenTelemetry.AutoInstrumentation.Security;
 internal static class SecurityWireMapper
 {
     private const long UnixEpochTicks = 621355968000000000L;
+    private static readonly Regex UnsafeUrl = new(@"://\S*[?@]", RegexOptions.CultureInvariant);
+    private static readonly Regex SensitiveKey = new(
+        @"^process\.(command|command_args|command_line|owner)$|api[._-]?key|password|token|secret|credential|authorization",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static string Version
     {
@@ -40,7 +45,7 @@ internal static class SecurityWireMapper
         };
         foreach (var pair in resource.Attributes)
         {
-            if (pair.Key is not "process.command_args" and not "process.command_line")
+            if (!SensitiveKey.IsMatch(pair.Key))
             {
                 result.Resource.Attributes.Add(new KeyValue { Key = pair.Key, Value = Attribute(pair.Value) });
             }
@@ -59,7 +64,7 @@ internal static class SecurityWireMapper
             case null:
                 break;
             case string text:
-                result.StringValue = text;
+                result.StringValue = UnsafeUrl.IsMatch(text) ? "[REDACTED]" : text;
                 break;
             case bool flag:
                 result.BoolValue = flag;

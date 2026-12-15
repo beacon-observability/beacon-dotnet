@@ -50,6 +50,7 @@ public class SecurityWireConformanceTests
         Assert.Equal(JsonFormatter.Default.Format(expected), JsonFormatter.Default.Format(decoded));
         var roundTrip = decoded.Descriptor.Parser.ParseFrom(decoded.ToByteArray());
         Assert.Equal(decoded, roundTrip);
+        SecurityWireReceiverTests.VerifyResponse(name, roundTrip);
         if (valid)
         {
             SecurityWireValidation.Validate(decoded);

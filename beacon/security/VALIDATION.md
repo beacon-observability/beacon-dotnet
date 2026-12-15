@@ -90,9 +90,11 @@ Google.Protobuf 3.36.2 and Grpc.Net.Client 2.85.0 and exercises a real RPC and
 metadata capture with Security initialized and remote export disabled.
 This verifies that combination; it is not an all-version NuGet certification.
 
-The delivery ZIP is built from implementation commit
-`21cc9f0b1634ef24a012b09cabb43d6006fb5e2b`; its sourceCommit metadata matches.
-Subsequent changes record validation evidence only. Raw benchmark dirty flags
+The ZIP evidence below applies only to implementation commit
+`21cc9f0b1634ef24a012b09cabb43d6006fb5e2b`. Later changes include transport,
+Windows certificate handling, Resource filtering and size-retry behavior. Rebuild
+and repeat the installed-package checks for the final commit before release.
+Raw benchmark dirty flags
 include the SDK patch-version generator stamp and pending evidence documents;
 the baseline implementation itself is unchanged.
 

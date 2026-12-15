@@ -531,20 +531,12 @@ internal sealed class SecurityExporter : IDisposable
                     batch = retry;
                     hint = Math.Max(hint, result.Partial?.RetryAfterMs ?? 0);
                 }
-                else if (result.TooLarge)
+                else if (result.TooLarge && batch.Count < 2)
                 {
-                    if (batch.Count < 2)
-                    {
-                        Finish(batch, "too_large", true);
-                        return;
-                    }
-
-                    var middle = batch.Count / 2;
-                    await DeliverAsync(batch.GetRange(0, middle), attempt + 1, deadline).ConfigureAwait(false);
-                    await DeliverAsync(batch.GetRange(middle, batch.Count - middle), attempt + 1, deadline).ConfigureAwait(false);
+                    Finish(batch, "too_large", true);
                     return;
                 }
-                else if (!result.Retryable)
+                else if (!result.TooLarge && !result.Retryable)
                 {
                     Finish(batch, "transport_rejected", true);
                     return;
@@ -570,6 +562,13 @@ internal sealed class SecurityExporter : IDisposable
                 }
 
                 await Task.Delay((int)delay, _abort.Token).ConfigureAwait(false);
+                if (result.TooLarge)
+                {
+                    var middle = batch.Count / 2;
+                    await DeliverAsync(batch.GetRange(0, middle), attempt, deadline).ConfigureAwait(false);
+                    await DeliverAsync(batch.GetRange(middle, batch.Count - middle), attempt, deadline).ConfigureAwait(false);
+                    return;
+                }
             }
         }
 

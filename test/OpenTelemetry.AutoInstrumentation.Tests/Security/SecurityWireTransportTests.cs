@@ -16,6 +16,7 @@ namespace OpenTelemetry.AutoInstrumentation.Tests.Security;
 
 public class SecurityWireTransportTests
 {
+    private static readonly string[] SensitiveLinks = ["https://example.invalid/path?token=arbitrary-app-secret"];
     private static readonly string[] Regions = ["east", "west"];
     private static readonly string[] CommandArguments = ["--api-key", "arbitrary-app-secret"];
 
@@ -417,6 +418,7 @@ public class SecurityWireTransportTests
     }
 
     [Theory]
+    [InlineData(413, false)]
     [InlineData(429, false)]
     [InlineData(503, false)]
     [InlineData(429, true)]
@@ -438,10 +440,11 @@ public class SecurityWireTransportTests
         using var exporter = new SecurityExporter(Context(), config.GetValueOrDefault);
         var clock = Stopwatch.StartNew();
         exporter.EmitFinding(Finding("retry-hint"));
+        exporter.EmitFinding(Finding("retry-hint-second"));
         await exporter.CloseAsync().ConfigureAwait(true);
         Assert.Single(server.Requests);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1));
-        Assert.Equal(1, Count(exporter, "security.remote.retry_exhausted"));
+        Assert.Equal(2, Count(exporter, "security.remote.retry_exhausted"));
     }
 
     [Fact]
@@ -556,6 +559,10 @@ public class SecurityWireTransportTests
             ["service.name"] = "orders",
             ["process.command_line"] = "app --password arbitrary-app-secret",
             ["process.command_args"] = CommandArguments,
+            ["process.command"] = "arbitrary-app-secret",
+            ["process.owner"] = "arbitrary-app-secret",
+            ["apiKey"] = "arbitrary-app-secret",
+            ["links"] = SensitiveLinks,
             ["workers"] = 4L,
             ["canary"] = true,
             ["regions"] = Regions,
