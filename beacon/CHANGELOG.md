@@ -10,6 +10,11 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+## 1.1.5 - 2026-12-15
+
+- Publish runtime inventory on first scan, change and periodic resend.
+  See the [upgrade and rollback instructions](release-notes/1.1.5.md).
+
 - Load Security mTLS client keys through the Windows user key store so HTTP
   and gRPC can authenticate with PEM certificates on modern .NET.
 
