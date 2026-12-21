@@ -6,6 +6,7 @@ using System.Data.Common;
 using System.Diagnostics;
 using System.Reflection;
 using OpenTelemetry.AutoInstrumentation.CallTarget;
+using OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet;
 using OpenTelemetry.AutoInstrumentation.Instrumentations.Npgsql;
 using OpenTelemetry.AutoInstrumentation.Logging;
 using OpenTelemetry.Resources;
@@ -24,12 +25,14 @@ internal sealed class DbmScope
 
     private readonly Activity? _parent = Activity.Current;
     private readonly DbCommand _command;
+    private readonly DbConnection _connection;
     private readonly DbmScope? _previous = _current;
     private readonly object? _security;
 
-    private DbmScope(DbCommand command, bool prepare, object? security)
+    private DbmScope(DbCommand command, DbConnection connection, bool prepare, object? security)
     {
         _command = command;
+        _connection = connection;
         _security = security;
         Prepare = prepare;
         Postgres = command.GetType().Assembly.GetName().Name == "Npgsql";
@@ -74,14 +77,23 @@ internal sealed class DbmScope
     // Bound to synchronous public APIs only. Do not flow into async continuations or pooled connections.
     internal static CallTargetState Enter(object? instance, bool prepare = false, object? security = null, Activity? activity = null)
     {
-        if (instance is not DbCommand command || !Supported(command.GetType().Assembly) ||
-            command.CommandType != CommandType.Text || command.Connection == null)
+        // ADO.NET may have already opened a security scope. Always return its
+        // state, even if a provider refuses access to command metadata.
+        try
         {
-            return new CallTargetState(activity, security);
+            if (instance is DbCommand command && Supported(command.GetType().Assembly) &&
+                command.CommandType == CommandType.Text && AdoNetInstrumentation.TryGetConnection(command) is DbConnection connection)
+            {
+                _current = new DbmScope(command, connection, prepare, security);
+                return new CallTargetState(activity, _current);
+            }
+        }
+        catch (Exception)
+        {
+            Logger.Debug("Skipping DBM propagation because command metadata is unavailable.");
         }
 
-        _current = new DbmScope(command, prepare, security);
-        return new CallTargetState(activity, _current);
+        return new CallTargetState(activity, security);
     }
 
     internal static object? Exit(in CallTargetState state)
@@ -97,8 +109,7 @@ internal sealed class DbmScope
 
     internal string Rewrite(string sql, bool prepared)
     {
-        var connection = _command.Connection!;
-        var maria = !Postgres && connection.ServerVersion.AsSpan().IndexOf("MariaDB".AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0;
+        var maria = !Postgres && _connection.ServerVersion.AsSpan().IndexOf("MariaDB".AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0;
         var system = Postgres ? "postgresql" : maria ? "mariadb" : "mysql";
         var activity = Postgres ? NpgsqlTraceContextPropagator.CommandActivity(_command) as Activity : Activity.Current;
         if (activity == _parent || activity?.Source.Name != (Postgres ? "Npgsql" : "MySqlConnector"))
@@ -116,8 +127,8 @@ internal sealed class DbmScope
         {
             ["db.system.name"] = system,
             ["db.system.alias"] = alias,
-            ["db.namespace"] = connection.Database,
-            ["server.address"] = Postgres ? connection.GetType().GetProperty("Host")?.GetValue(connection) as string : connection.DataSource
+            ["db.namespace"] = _connection.Database,
+            ["server.address"] = Postgres ? _connection.GetType().GetProperty("Host")?.GetValue(_connection) as string : _connection.DataSource
         };
         var trace = activity is { IdFormat: ActivityIdFormat.W3C, Kind: ActivityKind.Client }
             ? $"00-{activity.TraceId}-{activity.SpanId}-{(activity.Recorded ? "01" : "00")}"

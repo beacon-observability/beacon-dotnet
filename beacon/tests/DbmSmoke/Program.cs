@@ -11,19 +11,21 @@ var postgres = engine == "postgresql";
 var mode = Environment.GetEnvironmentVariable("BEACON_DBM_PROPAGATION_MODE") ?? "disabled";
 var append = Environment.GetEnvironmentVariable("BEACON_DBM_ALWAYS_APPEND_SQL_COMMENT") == "true";
 var tracing = Environment.GetEnvironmentVariable("OTEL_DOTNET_AUTO_TRACES_ENABLED") != "false";
+var hostListener = args.Length > 1 && args[1] == "listen";
+var expectSpan = tracing || hostListener;
 var unsampled = Environment.GetEnvironmentVariable("OTEL_TRACES_SAMPLER") == "always_off";
 var activities = new List<Activity>();
 using var listener = new ActivityListener
 {
-    ShouldListenTo = source => tracing && source.Name is "Npgsql" or "MySqlConnector",
-    Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.PropagationData,
+    ShouldListenTo = source => expectSpan && source.Name is "Npgsql" or "MySqlConnector",
+    Sample = (ref ActivityCreationOptions<ActivityContext> options) => hostListener && !unsampled ? ActivitySamplingResult.AllDataAndRecorded : ActivitySamplingResult.PropagationData,
     ActivityStopped = activity => activities.Add(activity)
 };
 ActivitySource.AddActivityListener(listener);
 var unexpectedSpan = false;
 Activity.CurrentChanged += (_, change) =>
 {
-    if (!tracing && change.Current?.Source.Name is "Npgsql" or "MySqlConnector")
+    if (!expectSpan && change.Current?.Source.Name is "Npgsql" or "MySqlConnector")
     {
         unexpectedSpan = true;
     }
@@ -31,7 +33,7 @@ Activity.CurrentChanged += (_, change) =>
 var connectionString = Environment.GetEnvironmentVariable("DBM_TEST_CONNECTION");
 using DbConnection connection = postgres ? new NpgsqlConnection(connectionString) : new MySqlConnection(connectionString);
 connection.Open();
-Console.WriteLine($"{engine} {connection.ServerVersion} {connection.GetType().Assembly.FullName} {mode} tracing={tracing}");
+Console.WriteLine($"{engine} {connection.ServerVersion} {connection.GetType().Assembly.FullName} {mode} tracing={tracing} listener={hostListener}");
 using var command = connection.CreateCommand();
 if (postgres)
 {
@@ -65,8 +67,8 @@ string Execute(bool prepared, bool asyncCall = false)
     Check(!unexpectedSpan, "Tracing was re-enabled");
     Check(command.CommandText == sql && command.Parameters[0] == parameter, "Command mutated");
     var spans = activities.Where(a => a.Kind == ActivityKind.Client).ToArray();
-    Check(spans.Length == (tracing ? 1 : 0), $"Unexpected database span count {spans.Length}");
-    if (tracing)
+    Check(spans.Length == (expectSpan ? 1 : 0), $"Unexpected database span count {spans.Length}");
+    if (expectSpan)
     {
         var span = spans.Single();
         Check(span.Recorded != unsampled, "Unexpected sampling flag");
@@ -110,7 +112,7 @@ string Execute(bool prepared, bool asyncCall = false)
         Check(observed == (prepared && !postgres ? "SELECT ? AS q_dbm_smoke" : original), "Uninstrumented SQL changed");
     }
 
-    if (enabled && !prepared && tracing && mode == "full")
+    if (enabled && !prepared && expectSpan && mode == "full")
     {
         Check(observed.Contains($"traceparent='00-{spans.Single().TraceId}-{spans.Single().SpanId}-{(spans.Single().Recorded ? "01" : "00")}'", StringComparison.Ordinal), "Trace context mismatch");
     }
@@ -148,6 +150,31 @@ using (var extra = connection.CreateCommand())
     }
 }
 
+if (postgres)
+{
+    using var dataSource = NpgsqlDataSource.Create(connectionString!);
+    using DbCommand owned = dataSource.CreateCommand("SELECT current_query()");
+    var original = owned.CommandText;
+    Check((string)owned.ExecuteScalar()! == original, "Data source scalar was modified");
+    Check(owned.ExecuteNonQuery() == -1, "Data source non-query returned the wrong row count");
+    using (var reader = owned.ExecuteReader())
+    {
+        Check(reader.Read() && reader.GetString(0) == original, "Data source reader was modified");
+    }
+
+    using (var reader = ((NpgsqlCommand)owned).ExecuteReader())
+    {
+        Check(reader.Read() && reader.GetString(0) == original, "Typed data source reader was modified");
+    }
+
+    CheckFailureAndRecovery(owned);
+}
+
+using (var failing = connection.CreateCommand())
+{
+    CheckFailureAndRecovery(failing);
+}
+
 Execute(false);
 using (var parent = new Activity("parent"))
 {
@@ -164,6 +191,37 @@ first.Stop();
 using var second = new Activity("second");
 second.Start();
 Check(first.TraceId != second.TraceId && Execute(true) == template, "Prepared template changed across traces");
+
+static void CheckFailureAndRecovery(DbCommand target)
+{
+    using var parent = new Activity("failure");
+    parent.Start();
+    target.CommandText = "SELECT * FROM dbm_missing_table";
+    try
+    {
+        target.ExecuteNonQuery();
+        throw new InvalidOperationException("Driver error was lost");
+    }
+    catch (DbException)
+    {
+        Check(Activity.Current == parent, "Parent lost on command failure");
+    }
+
+    target.CommandText = "SELECT 42";
+    var canceled = new CancellationToken(canceled: true);
+    try
+    {
+        target.ExecuteScalarAsync(canceled).GetAwaiter().GetResult();
+        throw new InvalidOperationException("Driver cancellation was lost");
+    }
+    catch (OperationCanceledException)
+    {
+        Check(Activity.Current == parent, "Parent lost on cancellation");
+    }
+
+    Check(Convert.ToInt32(target.ExecuteScalarAsync().GetAwaiter().GetResult(), System.Globalization.CultureInfo.InvariantCulture) == 42, "Async command failed after cancellation");
+    Check(Convert.ToInt32(target.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 42 && Activity.Current == parent, "Command failed after cancellation");
+}
 
 static void Check(bool condition, string message)
 {

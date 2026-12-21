@@ -9,6 +9,7 @@ namespace OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm;
 /// <summary>
 /// Only the Parse message sees annotated text. Named statements include auto-prepare.
 /// </summary>
+[SkipAsyncContinuation]
 [InstrumentMethod(
     "Npgsql",
     "Npgsql.Internal.NpgsqlConnector",

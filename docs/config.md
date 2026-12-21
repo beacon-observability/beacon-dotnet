@@ -32,6 +32,9 @@ In `full` mode direct commands also carry the driver's own CLIENT
 `traceparent` when available, including sampling flags `01` or `00`.
 An unsampled span may never reach the backend. Without a valid driver span,
 only static attribution is available. DBM does not enable tracing.
+If automatic tracing is off and a host ActivityListener creates a valid
+driver CLIENT span, `full` still uses its IDs and sampling flag. An ambient
+parent alone never supplies the ID.
 
 ### Verified DBM support
 
@@ -43,7 +46,9 @@ The following combinations were tested on Linux x64 with .NET 10.
 | MySQL 8.4.9 | MySqlConnector 2.6.2 | service, full | static only |
 | MariaDB 11.4.14 | MySqlConnector 2.6.2 | service, full | static only |
 
-Use `ExecuteReader`, `ExecuteScalar` or `ExecuteNonQuery` on a text command.
+Use `ExecuteReader`, `ExecuteScalar` or `ExecuteNonQuery` on a connection-bound
+text command. Commands from `NpgsqlDataSource.CreateCommand` hide their
+connection and are skipped.
 Npgsql modifies the Parse message. MySqlConnector modifies the serialized
 query or prepare packet, preserving its binary header. Prepared executions
 reuse the template. DBM leaves command text, cache keys and parameters alone

@@ -46,7 +46,7 @@ internal static class SqlBoundary
         // Only scan the body for append safety or a possible existing boundary comment.
         if (append || At(sql, start, '/', '*') || At(sql, boundary - 2, '*', '/'))
         {
-            if (!Safe(sql, start, boundary, mysql, postgres, sqlServer, system == "oracle.db", append))
+            if (!Safe(sql, start, boundary, mysql, postgres, sqlServer, system == "oracle.db", append, ref position))
             {
                 return sql;
             }
@@ -60,7 +60,7 @@ internal static class SqlBoundary
         return sql.Insert(position, Space(sql[position - 1]) ? comment : " " + comment);
     }
 
-    private static bool Safe(string sql, int start, int boundary, bool mysql, bool postgres, bool sqlServer, bool oracle, bool append)
+    private static bool Safe(string sql, int start, int boundary, bool mysql, bool postgres, bool sqlServer, bool oracle, bool append, ref int position)
     {
         for (var i = start; i < sql.Length; i++)
         {
@@ -75,6 +75,12 @@ internal static class SqlBoundary
                 if (i == sql.Length)
                 {
                     return !append;
+                }
+
+                // A semicolon before the line terminator belongs to the comment.
+                if (i > position)
+                {
+                    position = sql.Length;
                 }
             }
             else if (At(sql, i, '/', '*'))

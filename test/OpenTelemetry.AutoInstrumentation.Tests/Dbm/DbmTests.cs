@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Newtonsoft.Json.Linq;
+using OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations;
 using OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm;
+using OpenTelemetry.AutoInstrumentation.Security;
 using Xunit;
 
 namespace OpenTelemetry.AutoInstrumentation.Tests.Dbm;
@@ -20,6 +22,43 @@ public class DbmTests
             }
         }
     }
+
+#if !NETFRAMEWORK
+    [Theory]
+    [InlineData("ExecuteNonQuery")]
+    [InlineData("ExecuteScalar")]
+    [InlineData("ExecuteDbDataReader")]
+    public void DataSourceCommandPreservesSecurityCleanupAndActivityWhenConnectionIsUnsupported(string method)
+    {
+        using var source = Npgsql.NpgsqlDataSource.Create("Host=localhost");
+        using var command = source.CreateCommand("SELECT 1");
+        using var request = SecurityRequestContext.Begin("dbm");
+        request.Taint.Source(command.CommandText, "http.request.parameter", "id", "request.query");
+        using var activity = new System.Diagnostics.Activity("database");
+        using var first = SecuritySqlScope.Begin(command, method);
+        Assert.NotNull(first);
+
+        var state = DbmScope.Enter(command, security: first, activity: activity);
+        Assert.Same(activity, state.Activity);
+        Assert.Same(first, state.State);
+        Assert.Null(DbmScope.Current);
+        switch (method)
+        {
+            case "ExecuteNonQuery":
+                CommandExecuteNonQueryIntegration.OnMethodEnd(command, 0, null, state);
+                break;
+            case "ExecuteScalar":
+                CommandExecuteScalarIntegration.OnMethodEnd(command, 0, new InvalidOperationException(), state);
+                break;
+            case "ExecuteDbDataReader":
+                CommandExecuteDbDataReaderIntegration.OnMethodEnd(command, 0, new OperationCanceledException(), state);
+                break;
+        }
+
+        using var second = SecuritySqlScope.Begin(command, method);
+        Assert.NotNull(second);
+    }
+#endif
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -73,6 +112,17 @@ public class DbmTests
             ["traceparent"] = "forged"
         };
         Assert.Equal("/*service.name='%E9%9B%AA%E2%98%83%2A%2F'*/", DbmComment.Format(fields, null));
+    }
+
+    [Theory]
+    [InlineData("postgresql", "SELECT 1 -- note;\n")]
+    [InlineData("postgresql", "SELECT 1 -- note;\r")]
+    [InlineData("mysql", "SELECT 1 # note;\r\n")]
+    [InlineData("mariadb", "SELECT 1 -- note;\n  ")]
+    public void AppendsAfterTerminatedLineCommentWithSemicolon(string system, string sql)
+    {
+        const string comment = "/*service.name='orders'*/";
+        Assert.Equal(sql + comment, SqlBoundary.Insert(sql, system, false, true, comment));
     }
 
     [Theory]

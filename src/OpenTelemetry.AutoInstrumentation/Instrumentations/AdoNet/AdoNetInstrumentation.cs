@@ -110,7 +110,7 @@ internal static class AdoNetInstrumentation
     // Commands created by DbDataSource throw NotSupportedException on Connection.
     // Skip the connection attributes instead of failing the call, so the activity still starts
     // and Activity.Current is not lost (see CallTarget EndMethodHandler).
-    private static IDbConnection? TryGetConnection(IDbCommand command)
+    internal static IDbConnection? TryGetConnection(IDbCommand command)
     {
         try
         {

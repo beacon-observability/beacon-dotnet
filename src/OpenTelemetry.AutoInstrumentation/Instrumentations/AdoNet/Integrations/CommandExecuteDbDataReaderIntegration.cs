@@ -122,8 +122,8 @@ public static class CommandExecuteDbDataReaderIntegration
 
     internal static CallTargetReturn<TReturn> OnMethodEnd<TTarget, TReturn>(TTarget instance, TReturn returnValue, Exception? exception, in CallTargetState state)
     {
+        using var security = DbmScope.Exit(state) as SecuritySqlScope;
         AdoNetInstrumentation.StopActivity(state.Activity, exception);
-        (DbmScope.Exit(state) as SecuritySqlScope)?.Dispose();
         return new CallTargetReturn<TReturn>(returnValue);
     }
 }

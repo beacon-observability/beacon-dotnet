@@ -12,6 +12,7 @@ namespace OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm;
 /// Replaces only the outgoing COM_QUERY or COM_STMT_PREPARE payload. The driver owns
 /// and disposes its original pooled buffer. COM_STMT_EXECUTE contains no SQL.
 /// </summary>
+[SkipAsyncContinuation]
 [InstrumentMethod(
     "MySqlConnector",
     "MySqlConnector.Core.ServerSession",

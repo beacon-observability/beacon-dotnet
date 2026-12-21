@@ -10,6 +10,8 @@ export OTEL_DOTNET_AUTO_METRICS_ENABLED=false OTEL_DOTNET_AUTO_LOGS_ENABLED=fals
 export BEACON_SERVICE_MAPPING=postgresql=orders-db,mysql=orders-db,mariadb=orders-db
 
 dotnet build
+logs=$(mktemp -d)
+export OTEL_DOTNET_AUTO_LOG_DIRECTORY="$logs"
 container=
 cleanup() {
     if [[ -n "$container" ]]; then
@@ -17,11 +19,11 @@ cleanup() {
         container=
     fi
 }
-trap cleanup EXIT
+trap 'cleanup; rm -rf -- "$logs"' EXIT
 
 run_case() {
     BEACON_DBM_PROPAGATION_MODE="$1" OTEL_DOTNET_AUTO_TRACES_ENABLED="$2" OTEL_TRACES_SAMPLER="$3" \
-        "$OTEL_DOTNET_AUTO_HOME/instrument.sh" dotnet bin/Debug/net10.0/DbmSmoke.dll "$engine"
+        "$OTEL_DOTNET_AUTO_HOME/instrument.sh" dotnet bin/Debug/net10.0/DbmSmoke.dll "$engine" "${4:-default}"
 }
 
 for engine in postgresql mysql mariadb; do
@@ -62,5 +64,13 @@ for engine in postgresql mysql mariadb; do
     BEACON_DBM_ALWAYS_APPEND_SQL_COMMENT=true run_case full true always_on
     run_case service false always_on
     run_case full false always_on
+    run_case service false always_on listen
+    run_case full false always_on listen
+    run_case full false always_off listen
     cleanup
 done
+
+if grep -E '\[Error\]|OnAsyncMethodEnd.*Dbm\.' "$logs"/*Managed*; then
+    echo "Unexpected instrumentation failure or DBM continuation warning" >&2
+    exit 1
+fi
