@@ -124,6 +124,7 @@ internal static partial class InstrumentationDefinitions
                     1 => $"metricSettings.MetricsEnabled && metricSettings.EnabledInstrumentations.Contains(MetricInstrumentation.{target.IntegrationName})",
                     2 => $"logSettings.LogsEnabled && logSettings.EnabledInstrumentations.Contains(LogInstrumentation.{target.IntegrationName})",
                     3 => "OpenTelemetry.AutoInstrumentation.Security.SecurityRuntime.Enabled && OpenTelemetry.AutoInstrumentation.Security.StringConcatHooks.Prepare()",
+                    4 => "OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled",
                     _ => throw new InvalidOperationException($"Unknown signal type: {target.SignalType}"),
                 };
                 sb.Append("            if (").Append(condition).AppendLine(")")
@@ -207,6 +208,7 @@ internal static partial class InstrumentationDefinitions
         var metricsByIntegrationName = new Dictionary<string, List<(string IntegrationType, TargetToGenerate Target)>>();
 
         var securityByIntegrationName = new Dictionary<string, List<(string IntegrationType, TargetToGenerate Target)>>();
+        var dbmByIntegrationName = new Dictionary<string, List<(string IntegrationType, TargetToGenerate Target)>>();
 
         var instrumentationCount = 0;
 
@@ -225,6 +227,9 @@ internal static partial class InstrumentationDefinitions
                         break;
                     case 2:
                         byName = logsByIntegrationName;
+                        break;
+                    case 4:
+                        byName = dbmByIntegrationName;
                         break;
                     case 3:
                         byName = securityByIntegrationName;
@@ -298,6 +303,7 @@ internal static partial class InstrumentationDefinitions
         const string securityHeader = @"        // Beacon Security (independent of trace, metric and log instrumentation switches)
         if (OpenTelemetry.AutoInstrumentation.Security.SecurityRuntime.Enabled && OpenTelemetry.AutoInstrumentation.Security.StringConcatHooks.Prepare())";
         GenerateInstrumentationForSignal(securityByIntegrationName, sb, securityHeader, null);
+        GenerateInstrumentationForSignal(dbmByIntegrationName, sb, "        if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)", null);
 
         sb.AppendLine(@"        return nativeCallTargetDefinitions.ToArray();
     }

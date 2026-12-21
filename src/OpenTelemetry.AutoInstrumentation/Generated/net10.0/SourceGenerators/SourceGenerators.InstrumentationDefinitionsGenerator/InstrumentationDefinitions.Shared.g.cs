@@ -140,6 +140,17 @@ internal static partial class InstrumentationDefinitions
         }
         {
             uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteDbDataReader"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Data.Common.DbDataReader", "System.Data.CommandBehavior"), 2, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteDbDataReaderIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
             if (tracerSettings.TracesEnabled && tracerSettings.EnabledInstrumentations.Contains(TracerInstrumentation.AdoNet))
             {
                 categories |= 1u;
@@ -245,6 +256,28 @@ internal static partial class InstrumentationDefinitions
         }
         {
             uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql.NpgsqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteNonQuery"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Int32"), 1, 10, 0, 3, 10, 0, 3, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteNonQueryIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteNonQuery"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Int32"), 1, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteNonQueryIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
             if (tracerSettings.TracesEnabled && tracerSettings.EnabledInstrumentations.Contains(TracerInstrumentation.AdoNet))
             {
                 categories |= 1u;
@@ -331,6 +364,116 @@ internal static partial class InstrumentationDefinitions
             if (categories != 0)
             {
                 nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("netstandard"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("System.Data.Common.DbCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteScalar"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Object"), 1, 2, 0, 0, 2, 65535, 65535, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteScalarIntegration"), 1, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql.NpgsqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteScalar"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Object"), 1, 10, 0, 3, 10, 0, 3, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteScalarIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteScalar"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Object"), 1, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations.CommandExecuteScalarIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteReader"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("MySqlConnector.MySqlDataReader"), 1, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmExecuteIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql.NpgsqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Prepare"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Void"), 1, 10, 0, 3, 10, 0, 3, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmPrepareIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Prepare"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Void"), 1, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmPrepareIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql.NpgsqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteReader"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("Npgsql.NpgsqlDataReader", "System.Data.CommandBehavior"), 2, 10, 0, 3, 10, 0, 3, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmReaderIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.MySqlCommand"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ExecuteReader"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("MySqlConnector.MySqlDataReader", "System.Data.CommandBehavior"), 2, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmReaderIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.Core.StatementPreparer"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("ParseAndBindParameters"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Boolean", "MySqlConnector.Protocol.Serialization.ByteBufferWriter"), 2, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.MySqlBindIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("MySqlConnector.Core.ServerSession"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("SendAsync"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Threading.Tasks.ValueTask", "MySqlConnector.Protocol.PayloadData", "MySqlConnector.Protocol.Serialization.IOBehavior", "System.Threading.CancellationToken"), 4, 2, 0, 0, 2, 0, 0, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.MySqlSendIntegration"), 0, categories));
+            }
+        }
+        {
+            uint categories = 0;
+            if (OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.DbmScope.Enabled)
+            {
+                categories |= 16u;
+            }
+            if (categories != 0)
+            {
+                nativeCallTargetDefinitions.Add(new(NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("Npgsql.Internal.NpgsqlConnector"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("WriteParse"), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16StringArray("System.Threading.Tasks.Task", "System.String", "System.Byte[]", "System.Collections.Generic.List`1[Npgsql.NpgsqlParameter]", "System.Boolean", "System.Threading.CancellationToken"), 6, 10, 0, 3, 10, 0, 3, NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String(AssemblyFullName), NativeCallTargetUnmanagedMemoryHelper.AllocateAndWriteUtf16String("OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm.NpgsqlParseIntegration"), 0, categories));
             }
         }
         {

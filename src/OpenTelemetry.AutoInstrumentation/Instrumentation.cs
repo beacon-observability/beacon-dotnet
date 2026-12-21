@@ -5,6 +5,7 @@ using System.Reflection;
 using OpenTelemetry.AutoInstrumentation.Configurations;
 using OpenTelemetry.AutoInstrumentation.ContinuousProfiler;
 using OpenTelemetry.AutoInstrumentation.Diagnostics;
+using OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm;
 using OpenTelemetry.AutoInstrumentation.Instrumentations.NoCode;
 using OpenTelemetry.AutoInstrumentation.Loading;
 using OpenTelemetry.AutoInstrumentation.Logging;
@@ -199,6 +200,12 @@ internal static class Instrumentation
 
         if (GeneralSettings.Value.ProfilerEnabled)
         {
+#if !NETFRAMEWORK
+            DbmScope.Initialize(
+                () => _tracerProvider?.GetResource() ?? _meterProvider?.GetResource()
+                    ?? ResourceConfigurator.CreateResourceBuilder(ResourceSettings.Value).Build(),
+                key => AppContext.GetData(key) as string);
+#endif
             RegisterSharedBytecodeInstrumentations(InstrumentationDefinitions.GetSharedDefinitions());
 
             if (NoCodeSettings.Value.Enabled)

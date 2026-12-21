@@ -1,5 +1,83 @@
 # Configuration
 
+## Beacon database monitoring (DBM)
+
+DBM adds a SQL comment at the synchronous driver send boundary. It requires
+the native CLR profiler. Configure it before startup and restart to apply
+changes. The default leaves SQL unchanged.
+
+| Environment variable | Default | Values |
+| --- | --- | --- |
+| `BEACON_DBM_PROPAGATION_MODE` | `disabled` | `disabled`, `service`, `full` |
+| `BEACON_DBM_ALWAYS_APPEND_SQL_COMMENT` | `false` | `false` prepends where safe. `true` appends before a final semicolon. |
+
+The corresponding AppContext string properties are
+`beacon.dbm.propagation.mode` and `beacon.dbm.always-append-sql-comment`.
+For each setting the first nonblank value wins, starting with AppContext,
+then the environment. Parsing ignores case and surrounding ASCII whitespace.
+Invalid values produce one startup warning per setting and select its default.
+
+```sh
+export OTEL_SERVICE_NAME=orders
+export BEACON_DBM_PROPAGATION_MODE=full
+export BEACON_SERVICE_MAPPING=postgresql=orders-db
+```
+
+In `service` mode the comment can include `db.namespace`, `db.system.alias`,
+`db.system.name`, `deployment.environment.name`, `server.address`,
+`service.name` and `service.version`. The optional existing
+`BEACON_SERVICE_MAPPING` syntax accepts comma-separated system=alias pairs.
+Conflicting aliases for the same normalized system are ignored.
+In `full` mode direct commands also carry the driver's own CLIENT
+`traceparent` when available, including sampling flags `01` or `00`.
+An unsampled span may never reach the backend. Without a valid driver span,
+only static attribution is available. DBM does not enable tracing.
+If automatic tracing is off and a host ActivityListener creates a valid
+driver CLIENT span, `full` still uses its IDs and sampling flag. An ambient
+parent alone never supplies the ID.
+
+### Verified DBM support
+
+The following combinations were tested on Linux x64 with .NET 10.
+
+| Server | Driver | Direct synchronous text | Synchronous Prepare |
+| --- | --- | --- | --- |
+| PostgreSQL 16.15 | Npgsql 10.0.3 | service, full | static only |
+| MySQL 8.4.9 | MySqlConnector 2.6.2 | service, full | static only |
+| MariaDB 11.4.14 | MySqlConnector 2.6.2 | service, full | static only |
+
+Use `ExecuteReader`, `ExecuteScalar` or `ExecuteNonQuery` on a connection-bound
+text command. Commands from `NpgsqlDataSource.CreateCommand` hide their
+connection and are skipped.
+Npgsql modifies the Parse message. MySqlConnector modifies the serialized
+query or prepare packet, preserving its binary header. Prepared executions
+reuse the template. DBM leaves command text, cache keys and parameters alone
+and adds no database round trips. Invalid UTF-8 payloads are skipped.
+The existing Npgsql session propagation option is separate and can add round
+trips when explicitly enabled.
+
+Async APIs, batches, stored procedure commands, multiplexing, .NET Framework,
+other driver versions, MySql.Data, Oracle and SQL Server are outside this
+support matrix. The common formatter suppresses dynamic correlation for
+Oracle, SQL Server and unverified engines to protect plan caches.
+
+The default position switches to append for CALL, MySQL/MariaDB escape calls
+and PostgreSQL optimizer hints. PostgreSQL escape calls, duplicate boundary
+comments and unsafe append boundaries are skipped. **Comments are visible
+in database logs and query views.** Keep secrets out of service and database
+metadata. Bind values and SQL literals are never added to the comment.
+To roll back, set the mode to `disabled` and restart.
+
+Run the [live regression script](../beacon/tests/DbmSmoke/run.sh) with Docker,
+a built profiler distribution and the .NET 10 runtime. The script starts
+temporary servers and checks PostgreSQL `current_query()` and the MySQL and
+MariaDB general logs. The [contract vectors](../test/OpenTelemetry.AutoInstrumentation.Tests/Dbm/trace-dbm-context-propagation.json)
+are pinned to [beacon-spec 96826568](https://github.com/beacon-observability/beacon-spec/blob/96826568a93065c906321b1726124d141a2bcf5f/spec/trace-dbm-context-propagation.md).
+
+```sh
+OTEL_DOTNET_AUTO_HOME="$PWD/bin/tracer-home" beacon/tests/DbmSmoke/run.sh
+```
+
 ## Beacon Security (in development)
 
 `BEACON_SECURITY_EXPORT_NO_EVIDENCE_ENABLED` defaults to `false`. Set it to

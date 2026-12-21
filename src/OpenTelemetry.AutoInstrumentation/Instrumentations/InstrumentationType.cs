@@ -8,5 +8,6 @@ internal enum InstrumentationType
     Trace = 0,
     Metric = 1,
     Log = 2,
-    Security = 3
+    Security = 3,
+    Dbm = 4
 }

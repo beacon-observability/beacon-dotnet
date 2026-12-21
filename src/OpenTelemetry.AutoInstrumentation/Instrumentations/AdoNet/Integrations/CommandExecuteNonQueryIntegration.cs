@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using OpenTelemetry.AutoInstrumentation.CallTarget;
+using OpenTelemetry.AutoInstrumentation.Instrumentations.Dbm;
 using OpenTelemetry.AutoInstrumentation.Security;
 
 namespace OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations;
@@ -97,18 +98,41 @@ namespace OpenTelemetry.AutoInstrumentation.Instrumentations.AdoNet.Integrations
     integrationName: "Security",
     type: InstrumentationType.Security,
     kind: IntegrationKind.Direct)]
+#if !NETFRAMEWORK
+[InstrumentMethod(
+    "Npgsql",
+    "Npgsql.NpgsqlCommand",
+    "ExecuteNonQuery",
+    "System.Int32",
+    [],
+    "10.0.3",
+    "10.0.3",
+    "Dbm",
+    InstrumentationType.Dbm)]
+[InstrumentMethod(
+    "MySqlConnector",
+    "MySqlConnector.MySqlCommand",
+    "ExecuteNonQuery",
+    "System.Int32",
+    [],
+    "2.0.0",
+    "2.0.0",
+    "Dbm",
+    InstrumentationType.Dbm)]
+#endif
 public static class CommandExecuteNonQueryIntegration
 {
     internal static CallTargetState OnMethodBegin<TTarget>(TTarget instance)
     {
         var activity = AdoNetInstrumentation.StartActivity(instance, AdoNetConstants.ExecuteNonQueryMethodName);
-        return new CallTargetState(activity, SecuritySqlScope.Begin(instance!, AdoNetConstants.ExecuteNonQueryMethodName));
+        var security = SecuritySqlScope.Begin(instance!, AdoNetConstants.ExecuteNonQueryMethodName);
+        return DbmScope.Enabled ? DbmScope.Enter(instance, security: security, activity: activity) : new CallTargetState(activity, security);
     }
 
     internal static CallTargetReturn<TReturn> OnMethodEnd<TTarget, TReturn>(TTarget instance, TReturn returnValue, Exception? exception, in CallTargetState state)
     {
+        using var security = DbmScope.Exit(state) as SecuritySqlScope;
         AdoNetInstrumentation.StopActivity(state.Activity, exception);
-        (state.State as SecuritySqlScope)?.Dispose();
         return new CallTargetReturn<TReturn>(returnValue);
     }
 }
