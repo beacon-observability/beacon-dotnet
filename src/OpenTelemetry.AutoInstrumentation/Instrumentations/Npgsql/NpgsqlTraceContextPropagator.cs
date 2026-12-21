@@ -86,6 +86,8 @@ internal static class NpgsqlTraceContextPropagator
         }
     }
 
+    internal static object? CommandActivity(object command) => GetCurrentActivity(command);
+
     private static void PropagateActivityCore(object? activity, object connector)
     {
         var npgsqlConnector = connector.DuckCast<INpgsqlConnector>();

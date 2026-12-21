@@ -7,6 +7,9 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/compare/v1.20.0..HEAD)
 
+- Add opt-in [DBM SQL comments](docs/config.md#beacon-database-monitoring-dbm)
+  for synchronous Npgsql and MySqlConnector commands.
+
 - Fix native loader assembly references when Beacon product tags cross a major
   version, keeping the native build driver aligned with managed version inputs.
 
