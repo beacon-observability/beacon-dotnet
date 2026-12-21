@@ -10,6 +10,10 @@ This file records Beacon .NET product changes only. See the root
 
 ## Unreleased
 
+## 1.1.6 - 2026-12-21
+
+- Add opt-in DBM SQL comments for synchronous Npgsql and MySqlConnector text commands. See the [configuration and support limits](release-notes/1.1.6.md).
+
 ## 1.1.5 - 2026-12-15
 
 - Publish runtime inventory on first scan, change and periodic resend.
