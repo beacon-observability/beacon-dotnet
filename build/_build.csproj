@@ -17,6 +17,8 @@
   <ItemGroup>
     <PackageReference Include="Mono.Cecil" />
     <PackageReference Include="Fallout.Common" />
+    <!-- Override the transitive Fallout dependency for GHSA-r5w3-c3gf-w53h. -->
+    <PackageReference Include="YamlDotNet" />
     <PackageReference Include="Nuget.CommandLine" ExcludeAssets="all" />
   </ItemGroup>
   <ItemGroup>
