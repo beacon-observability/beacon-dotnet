@@ -97,10 +97,7 @@ internal static class PackageVersionDefinitions
             TestApplicationName = "TestApplication.Log4NetBridge",
             Versions =
             [
-                // versions below 2.0.10 have critical vulnerabilities
-                // versions below 2.0.13 have known bugs e.g. https://issues.apache.org/jira/browse/LOG4NET-652
-                // versions below 3.3.0 have known security vulnerabilities https://github.com/advisories/GHSA-4f7c-pmjv-c25w
-                new("3.3.0"),
+                // The default is 3.6.0, the first patched version for GHSA-834f-w75c-wxm6.
                 new("*")
             ]
         },
