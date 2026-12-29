@@ -69,7 +69,7 @@ public class DbmTests
         if (group == "config_cases")
         {
             var warnings = new List<string>();
-            var settings = new DbmSettings(key => (string?)item["properties"]![key], key => (string?)item["env"]![key], warnings.Add);
+            var settings = new DbmSettings(key => (string?)item["properties"]![key], key => (string?)item["env"]![key], warnings.Add, new DbComponentAliasMapping(null, Assert.Fail));
             var expected = item["expected"]!;
             Assert.Equal((string?)expected["propagation_mode"], settings.Mode);
             Assert.Equal((bool)expected["always_append_sql_comment"]!, settings.Append);
@@ -95,7 +95,8 @@ public class DbmTests
                 "BEACON_DBM_ALWAYS_APPEND_SQL_COMMENT" => config["always_append_sql_comment"]!.ToString(),
                 _ => null
             },
-            Assert.Fail);
+            Assert.Fail,
+            new DbComponentAliasMapping(null, Assert.Fail));
         var sql = (string)item["sql"]!;
         var actual = DbmComment.Rewrite(sql, options, attributes, (string?)context["statement_type"] == "prepared", trace, (bool)context["supported"]!, (string?)context["span_kind"]);
         Assert.Equal((string?)item["expected_sql"], actual);
@@ -155,17 +156,9 @@ public class DbmTests
     public void AliasesRejectConflictsAndDoNotLeakConfiguration()
     {
         var warnings = new List<string>();
-        var options = new DbmSettings(
-            _ => null,
-            key => key switch
-            {
-                "BEACON_DBM_PROPAGATION_MODE" => "service",
-                "BEACON_SERVICE_MAPPING" => "postgres=secret,postgresql=other,postgres=secret,MySQL=Orders DB,invalid",
-                _ => null
-            },
-            warnings.Add);
-        Assert.Null(options.Alias("postgresql"));
-        Assert.Equal("Orders DB", options.Alias("mysql"));
-        Assert.DoesNotContain("secret", Assert.Single(warnings), StringComparison.Ordinal);
+        var mapping = new DbComponentAliasMapping("postgres=secret,postgresql=other,postgres=secret,MySQL=Orders DB,invalid", warnings.Add);
+        Assert.Null(mapping.Resolve(null, "postgresql"));
+        Assert.Equal("Orders DB", mapping.Resolve(null, "mysql"));
+        Assert.Equal("Ignoring malformed or conflicting BEACON_SERVICE_MAPPING entries.", Assert.Single(warnings));
     }
 }

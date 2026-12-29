@@ -22,7 +22,7 @@ internal static class DbmComment
             return sql;
         }
 
-        var system = DbmSettings.Normalize(Get(attributes, "db.system.name", "db.system"));
+        var system = DbComponentAliasMapping.Normalize(Get(attributes, "db.system.name", "db.system"));
         if (string.IsNullOrEmpty(system))
         {
             return sql;
@@ -42,7 +42,7 @@ internal static class DbmComment
             var value = key switch
             {
                 "db.namespace" => Get(attributes, key, "db.name"),
-                "db.system.name" => DbmSettings.Normalize(Get(attributes, key, "db.system")),
+                "db.system.name" => DbComponentAliasMapping.Normalize(Get(attributes, key, "db.system")),
                 "deployment.environment.name" => Get(attributes, key, "deployment.environment"),
                 "traceparent" => ValidTrace(traceparent) ? traceparent : null,
                 _ => Get(attributes, key)
@@ -77,7 +77,7 @@ internal static class DbmComment
 
     private static string? Get(IReadOnlyDictionary<string, string?> attributes, string key, string? fallback = null)
     {
-        if (attributes.TryGetValue(key, out var value) && value?.Trim(DbmSettings.WhiteSpace).Length > 0)
+        if (attributes.TryGetValue(key, out var value) && value?.Trim(DbComponentAliasMapping.WhiteSpace).Length > 0)
         {
             return value;
         }

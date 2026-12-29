@@ -48,11 +48,11 @@ internal sealed class DbmScope
 
     internal int QueryOffset { get; set; }
 
-    internal static void Initialize(Func<Resource> resource, Func<string, string?> property)
+    internal static void Initialize(Func<Resource> resource, Func<string, string?> property, DbComponentAliasMapping mapping)
     {
         try
         {
-            var settings = new DbmSettings(property, Environment.GetEnvironmentVariable, message => Logger.Warning(message));
+            var settings = new DbmSettings(property, Environment.GetEnvironmentVariable, message => Logger.Warning(message), mapping);
             if (settings.Mode == "disabled")
             {
                 return;
@@ -117,16 +117,10 @@ internal sealed class DbmScope
             activity = null;
         }
 
-        var alias = _settings!.Alias(system);
-        if (alias != null && activity?.Kind == ActivityKind.Client)
-        {
-            activity.SetTag("db.system.alias", alias);
-        }
-
         var fields = new Dictionary<string, string?>(ResourceFields, StringComparer.Ordinal)
         {
             ["db.system.name"] = system,
-            ["db.system.alias"] = alias,
+            ["db.system.alias"] = _settings!.Mapping.Resolve(activity, system),
             ["db.namespace"] = _connection.Database,
             ["server.address"] = Postgres ? _connection.GetType().GetProperty("Host")?.GetValue(_connection) as string : _connection.DataSource
         };

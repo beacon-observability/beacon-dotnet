@@ -108,6 +108,7 @@ internal static class Instrumentation
         }
 #endif
 
+        var mapping = DbComponentAliasMapping.Load(message => Logger.Warning(message));
         try
         {
             // Initialize SdkSelfDiagnosticsEventListener to create an EventListener for the OpenTelemetry SDK
@@ -151,8 +152,14 @@ internal static class Instrumentation
 #endif
                 if (GeneralSettings.Value.SetupSdk)
                 {
-                    var builder = Sdk
-                        .CreateTracerProviderBuilder()
+                    var builder = Sdk.CreateTracerProviderBuilder();
+                    if (mapping.Enabled)
+                    {
+                        // Even a plugin can install a synchronous exporter in its first callback.
+                        builder.AddProcessor(_ => new DbComponentAliasProcessor(mapping));
+                    }
+
+                    builder = builder
                         .InvokePluginsBefore(_pluginManager)
                         .SetResourceBuilder(ResourceConfigurator.CreateResourceBuilder(ResourceSettings.Value))
                         .UseEnvironmentVariables(LazyInstrumentationLoader, TracerSettings.Value, _pluginManager)
@@ -204,7 +211,8 @@ internal static class Instrumentation
             DbmScope.Initialize(
                 () => _tracerProvider?.GetResource() ?? _meterProvider?.GetResource()
                     ?? ResourceConfigurator.CreateResourceBuilder(ResourceSettings.Value).Build(),
-                key => AppContext.GetData(key) as string);
+                key => AppContext.GetData(key) as string,
+                mapping);
 #endif
             RegisterSharedBytecodeInstrumentations(InstrumentationDefinitions.GetSharedDefinitions());
 

@@ -1,5 +1,66 @@
 # Configuration
 
+## Beacon database component aliases
+
+Set `BEACON_SERVICE_MAPPING` before startup to group database calls across
+endpoints. This works with DBM unset or disabled.
+
+```sh
+export BEACON_SERVICE_MAPPING='postgres=Orders DB,redis=orders-cache'
+```
+
+The agent reads comma-separated `system=alias` pairs once. Unset or blank
+configuration adds no processor. Keys and span systems use ASCII whitespace
+trimming (U+0009–U+000D and space), ASCII lowercase and one application of
+the [Beacon system aliases][db-aliases]. For example, `postgres` matches
+`postgresql`. Normalized keys must match `[a-z][a-z0-9._-]*`. Aliases retain
+case and internal spaces after trimming. Empty aliases, ASCII controls,
+extra equals signs and malformed keys are invalid. Blank entries are skipped.
+Identical rules are equivalent. Conflicting aliases disable that key.
+One startup warning covers all invalid or conflicting entries without
+printing their values. Other keys still work.
+
+The automatic tracer provider uses the first string with content
+after ASCII trimming in `db.system.name`, then `db.system`, at the end of a
+CLIENT activity. An exact
+match sets or replaces `db.system.alias` before export. A miss preserves
+existing tags without retrying the legacy key. Peer rules, network tags,
+database system tags, span names, Resource identity, trace context, sampling
+and exporter selection are unchanged. The processor only applies to the
+following exact ActivitySource names within the
+[supported instrumentation ranges](#traces-instrumentations).
+
+| ActivitySource | Driver or instrumentation versions |
+| --- | --- |
+| `Npgsql` | Npgsql ≥6.0.0 |
+| `MySqlConnector` | MySqlConnector ≥2.0.0 |
+| `connector-net` | MySql.Data ≥8.1.0 on .NET |
+| `OpenTelemetry.Instrumentation.SqlClient` | Microsoft.Data.SqlClient except 3.x on .NET Framework, System.Data.SqlClient ≥4.8.5 and built-in System.Data on .NET Framework |
+| `Oracle.ManagedDataAccess`, `Oracle.ManagedDataAccess.Core` | Oracle managed drivers ≥23.4.0, excluding ARM64 |
+| `OpenTelemetry.Instrumentation.EntityFrameworkCore` | Entity Framework Core ≥6.0.12 on .NET |
+| `OpenTelemetry.Instrumentation.StackExchangeRedis` | StackExchange.Redis ≥2.6.122 and <4.0.0 (<3.0.0 on .NET Framework) |
+| `MongoDB.Driver` | MongoDB.Driver.Core or MongoDB.Driver ≥2.7.0 |
+| `Elastic.Clients.Elasticsearch.ElasticsearchClient` | Elastic.Clients.Elasticsearch ≥8.0.0 and <8.10.0 |
+| `Elastic.Transport` | Elastic.Transport ≥0.4.16, including Elasticsearch ≥8.10.0 |
+
+Other sources, activities without database system tags and independently
+built SDK providers are outside this binding. Enabling mapping does not
+enable instrumentations or change which spans they produce. DBM shares
+the mapping for SQL comments at send time. A prepared command without
+activity tags uses the detected driver system. Tags changed after sending
+SQL cannot update a comment already on the wire.
+
+The [OTLP smoke test](../beacon/tests/DbmSmoke/aliases.py) exercises Npgsql
+10.0.3 and StackExchange.Redis 2.12.14 against PostgreSQL 16.15 and Redis
+6.2.3 with an application peer rule. With Docker, Python 3 and
+`opentelemetry-proto` installed, run from the repository root after BuildTracer.
+
+```sh
+OTEL_DOTNET_AUTO_HOME="$PWD/bin/tracer-home" python3 beacon/tests/DbmSmoke/aliases.py
+```
+
+[db-aliases]: https://github.com/beacon-observability/beacon-spec/blob/60a7141df8b00731bedee493f7daf7fb2c29b5e1/test-vectors/trace-db-service-mapping.json
+
 ## Beacon database monitoring (DBM)
 
 DBM adds a SQL comment at the synchronous driver send boundary. It requires
@@ -13,7 +74,7 @@ changes. The default leaves SQL unchanged.
 
 The corresponding AppContext string properties are
 `beacon.dbm.propagation.mode` and `beacon.dbm.always-append-sql-comment`.
-For each setting the first nonblank value wins, starting with AppContext,
+For each setting the first value with content wins, starting with AppContext,
 then the environment. Parsing ignores case and surrounding ASCII whitespace.
 Invalid values produce one startup warning per setting and select its default.
 
@@ -25,9 +86,9 @@ export BEACON_SERVICE_MAPPING=postgresql=orders-db
 
 In `service` mode the comment can include `db.namespace`, `db.system.alias`,
 `db.system.name`, `deployment.environment.name`, `server.address`,
-`service.name` and `service.version`. The optional existing
-`BEACON_SERVICE_MAPPING` syntax accepts comma-separated system=alias pairs.
-Conflicting aliases for the same normalized system are ignored.
+`service.name` and `service.version`.
+See [database component aliases](#beacon-database-component-aliases)
+for mapping rules.
 In `full` mode direct commands also carry the driver's own CLIENT
 `traceparent` when available, including sampling flags `01` or `00`.
 An unsampled span may never reach the backend. Without a valid driver span,
