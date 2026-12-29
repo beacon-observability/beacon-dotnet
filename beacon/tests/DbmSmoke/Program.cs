@@ -7,6 +7,12 @@ using MySqlConnector;
 using Npgsql;
 
 var engine = args[0];
+if (engine == "aliases")
+{
+    AliasSmoke.Run(args);
+    return;
+}
+
 var postgres = engine == "postgresql";
 var mode = Environment.GetEnvironmentVariable("BEACON_DBM_PROPAGATION_MODE") ?? "disabled";
 var append = Environment.GetEnvironmentVariable("BEACON_DBM_ALWAYS_APPEND_SQL_COMMENT") == "true";

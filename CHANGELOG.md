@@ -18,6 +18,8 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
   independent Security mode/endpoint; retained local JSON and fingerprint v1
   remain compatible. See the [migration guide](beacon/security/WIRE-PROTOCOL.md).
 
+- Export [database component aliases](docs/config.md#beacon-database-component-aliases)
+  on supported database client spans even when DBM is disabled.
 
 ### Added
 

@@ -6,5 +6,6 @@
   <ItemGroup>
     <PackageReference Include="Npgsql" />
     <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 </Project>
