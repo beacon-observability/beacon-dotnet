@@ -12,6 +12,7 @@ internal sealed class DbComponentAliasProcessor(DbComponentAliasMapping mapping)
         // Drivers can add database tags after OnStart, right up to Activity.Stop.
         if (data.Kind == ActivityKind.Client && data.Source.Name is
             "Npgsql" or "MySqlConnector" or "connector-net" or
+            "OpenTelemetry.AutoInstrumentation.AdoNet" or "OpenTelemetry.AutoInstrumentation.MongoDB" or
             "OpenTelemetry.Instrumentation.SqlClient" or "OpenTelemetry.Instrumentation.EntityFrameworkCore" or
             "Oracle.ManagedDataAccess" or "Oracle.ManagedDataAccess.Core" or
             "OpenTelemetry.Instrumentation.StackExchangeRedis" or "MongoDB.Driver" or

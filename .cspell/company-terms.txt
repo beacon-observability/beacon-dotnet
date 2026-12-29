@@ -1,6 +1,7 @@
 appender
 appenders
 CNCF
+Devart
 opentelemetry
 OTEL
 OTLP

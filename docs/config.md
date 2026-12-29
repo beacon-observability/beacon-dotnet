@@ -39,7 +39,9 @@ following exact ActivitySource names within the
 | `Oracle.ManagedDataAccess`, `Oracle.ManagedDataAccess.Core` | Oracle managed drivers ≥23.4.0, excluding ARM64 |
 | `OpenTelemetry.Instrumentation.EntityFrameworkCore` | Entity Framework Core ≥6.0.12 on .NET |
 | `OpenTelemetry.Instrumentation.StackExchangeRedis` | StackExchange.Redis ≥2.6.122 and <4.0.0 (<3.0.0 on .NET Framework) |
-| `MongoDB.Driver` | MongoDB.Driver.Core or MongoDB.Driver ≥2.7.0 |
+| `OpenTelemetry.AutoInstrumentation.AdoNet` | Generic ADO.NET overrides (System.Data.Common ≥4.0.0 and <12.0.0, System.Data ≥2.0.0 and <5.0.0 on .NET Framework, netstandard 2.x), Microsoft.Data.Sqlite ≥8.0.0 and <12.0.0, and Devart.Data.Oracle ExecuteNonQuery ≥9.0.0 and <12.0.0 |
+| `OpenTelemetry.AutoInstrumentation.MongoDB` | MongoDB.Driver.Core ≥2.7.0 and <3.0.0 or MongoDB.Driver ≥3.0.0 and <3.7.0 (bytecode) |
+| `MongoDB.Driver` | MongoDB.Driver ≥3.7.0 (driver source) |
 | `Elastic.Clients.Elasticsearch.ElasticsearchClient` | Elastic.Clients.Elasticsearch ≥8.0.0 and <8.10.0 |
 | `Elastic.Transport` | Elastic.Transport ≥0.4.16, including Elasticsearch ≥8.10.0 |
 

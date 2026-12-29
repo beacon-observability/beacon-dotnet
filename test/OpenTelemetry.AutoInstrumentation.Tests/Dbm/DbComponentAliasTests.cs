@@ -80,6 +80,23 @@ public class DbComponentAliasTests
         Assert.Equal(tags, Export(mapping, source, ActivityKind.Client, tags));
     }
 
+    [Theory]
+    [InlineData("OpenTelemetry.AutoInstrumentation.MongoDB", "mongodb", "MDB")]
+    [InlineData("OpenTelemetry.AutoInstrumentation.AdoNet", "sqlite", "Lite")]
+    [InlineData("MongoDB.Driver", "mongodb", "MDB")]
+    public void MatchesOnlyExactDatabaseClientSources(string source, string system, string alias)
+    {
+        Assert.NotNull(source);
+        var mapping = new DbComponentAliasMapping("mongodb=MDB,sqlite=Lite", Assert.Fail);
+        var tags = new Dictionary<string, object?> { ["db.system.name"] = system };
+        Assert.Equal(tags, Export(mapping, source, ActivityKind.Server, tags));
+        Assert.Equal(tags, Export(mapping, source + ".Custom", ActivityKind.Client, tags));
+        Assert.Equal(tags, Export(mapping, source.ToUpperInvariant(), ActivityKind.Client, tags));
+        var result = Export(mapping, source, ActivityKind.Client, tags);
+        Assert.True(result.TryGetValue("db.system.alias", out var actual));
+        Assert.Equal(alias, actual);
+    }
+
     private static Dictionary<string, object?> Export(DbComponentAliasMapping mapping, string name, ActivityKind kind, Dictionary<string, object?> tags)
     {
         using var source = new ActivitySource(name);
